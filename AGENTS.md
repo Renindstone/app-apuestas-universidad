@@ -12,6 +12,7 @@ El programa **Popepo-Bet** (análisis de apuestas de fútbol, en Python) con tre
 |---|---|
 | [`docs/universidad/estado.md`](docs/universidad/estado.md) | **Siempre, lo primero.** En qué etapa está, qué decidió el dueño y qué sigue |
 | [`docs/universidad/diseno.md`](docs/universidad/diseno.md) | **Siempre.** Servicios, rutas, tablas, reglas, JWT y orden de trabajo |
+| `docs/universidad/plan-*.md` | El plan de la etapa en marcha, tarea por tarea |
 | `servicios/<servicio>/README.md` | El contrato de cada servicio, cuando exista. Si no coincide con el código, gana el contrato |
 | [`docs/es/arquitectura.md`](docs/es/arquitectura.md), [`docs/es/modelos.md`](docs/es/modelos.md), [`docs/es/fuentes.md`](docs/es/fuentes.md) | Cómo funciona el núcleo, heredado del programa principal |
 | [`web/AGENTS.md`](web/AGENTS.md) | Antes de tocar el panel: Next.js 16 cambió cosas |
@@ -30,6 +31,7 @@ Panel :8090 → Gateway :8080 (JWT, roles, rutas)
                 ├─ ms-carga-datos  :8082  carga_db      (solo ADMIN)
                 ├─ ms-apuestas     :8083  apuestas_db
                 └─ núcleo          :8084  nucleo_db     (src/apuestas: partidos, modelo, sorpresas)
+Eureka :8761: todos se registran ahí y el gateway los encuentra por su nombre
 ```
 
 ## Reglas que no se rompen

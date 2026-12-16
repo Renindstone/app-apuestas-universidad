@@ -2,7 +2,7 @@
 
 Análisis de apuestas de fútbol antes del partido: descarga datos gratuitos, estima probabilidades con un modelo estadístico y las compara con las cuotas de las casas. Esta rama toma el programa [Popepo-Bet](https://github.com/Renindstone/Popepo-Bet), que funciona como un solo bloque, y separa tres de sus partes en microservicios.
 
-> **Estado: en diseño.** Los microservicios aún no están programados. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
+> **Estado: diseño aprobado y plan escrito.** Los microservicios aún no están programados. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
 
 ## Qué tendrá
 
@@ -12,6 +12,7 @@ Análisis de apuestas de fútbol antes del partido: descarga datos gratuitos, es
 | **ms-carga-datos** | 8082 | Descarga resultados, calendario, cuotas y alineaciones. Solo ADMIN | `carga_db` |
 | **ms-apuestas** | 8083 | Apuesta del día, mis apuestas y rendimiento | `apuestas_db` |
 | API gateway | 8080 | Única entrada: valida el JWT, comprueba el rol y enruta | No tiene |
+| Eureka | 8761 | Registro donde se apuntan los servicios | No tiene |
 | Núcleo | 8084 | El resto del programa: partidos, modelo y sorpresas | `nucleo_db` |
 | Panel web | 8090 | La página que usa la gente | No tiene |
 

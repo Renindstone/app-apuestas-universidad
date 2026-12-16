@@ -1,8 +1,8 @@
 # Diseño: Popepo-Bet con 3 microservicios
 
-**Estado:** propuesto el 16-12-2026, **a la espera de la aprobación del dueño**. No se programa ningún servicio hasta tenerla.
+**Estado:** aprobado el 16-12-2026 con un cambio del dueño: **con Eureka**.
 
-Las decisiones marcadas con **(propuesta)** las tomó la IA y el dueño puede cambiarlas. Las demás las dio él.
+Las decisiones marcadas con **(propuesta)** las tomó la IA; el dueño las vio y no las cambió. Las demás las dio él.
 
 ## 1. Para qué
 
@@ -14,6 +14,7 @@ Proyecto del curso de microservicios. Parte del programa Popepo-Bet, que funcion
 
 - Tres microservicios en Python: **Usuarios**, **Carga de datos** y **Apuestas**.
 - API gateway con autorizador JWT, rutas por rol y validaciones.
+- Eureka: cada servicio se registra al arrancar y el gateway lo encuentra ahí.
 - Una base de datos por servicio, cada una en su contenedor.
 - Vistas nuevas: registro, login, mi cuenta y administración de usuarios.
 - Todo arranca con un solo comando de Docker Compose.
@@ -23,7 +24,7 @@ Proyecto del curso de microservicios. Parte del programa Popepo-Bet, que funcion
 - Convertir todo el programa en microservicios: predicciones, partidos, sorpresas y análisis siguen en el núcleo.
 - **(propuesta)** Capturas, explicaciones y mesa de agentes de Claude, Telegram y MCP. Dependen de la suscripción de Claude y de la PC del dueño, y no funcionan dentro de un contenedor. El panel los oculta.
 - **(propuesta)** OddsPapi (Betano). Su cupo es de 250 peticiones al mes y lo usa el programa principal.
-- **(propuesta)** Eureka, Kubernetes y colas de mensajes. Con tres servicios, Docker Compose ya los encuentra por su nombre.
+- **(propuesta)** Kubernetes y colas de mensajes.
 - Dinero real: el sistema solo analiza y anota apuestas.
 
 ### Qué sería un fracaso
@@ -46,12 +47,15 @@ flowchart TB
     A --> DA[("apuestas_db")]
     N --> DN[("nucleo_db")]
     F["football-data · BSD"] --> C
+    E["Eureka :8761<br/>registro de servicios"]
+    G -.->|"¿dónde está?"| E
+    U & C & A & N -.->|"me registro"| E
     C -->|"lotes de datos (/interno)"| N
     A -->|"candidatas y resultados (/interno)"| N
     A -->|"banca (/interno)"| U
 ```
 
-Solo el panel (8090) y el gateway (8080) se abren a la PC. El resto vive en la red de Docker. Los puertos no chocan con los del programa principal (3000, 8000 y 5433), así que pueden correr los dos a la vez.
+Solo el panel (8090), el gateway (8080) y la página de Eureka (8761) se abren a la PC. El resto vive en la red de Docker. Los puertos no chocan con los del programa principal (3000, 8000 y 5433), así que pueden correr los dos a la vez.
 
 | Pieza | Cuenta como microservicio | Tecnología | Base de datos |
 |---|---|---|---|
@@ -59,6 +63,7 @@ Solo el panel (8090) y el gateway (8080) se abren a la PC. El resto vive en la r
 | ms-carga-datos | Sí | Python, FastAPI, APScheduler | `carga_db` |
 | ms-apuestas | Sí | Python, FastAPI, APScheduler | `apuestas_db` |
 | API gateway | No: es la puerta de entrada | Python, FastAPI, httpx | No tiene |
+| Eureka | No: es el registro de servicios | Java, Spring Cloud | No tiene |
 | Núcleo | No: es el programa que ya existía | Python, FastAPI | `nucleo_db` |
 | Panel | No: es el cliente | Next.js | No tiene |
 
@@ -81,7 +86,23 @@ El núcleo lee partidos, alineaciones y cuotas con SQL en casi todo el código. 
 | **A. Propio, con FastAPI (elegida)** | El autorizador JWT queda en código corto, que se puede explicar y probar | Hay que escribir el reenvío de peticiones |
 | B. Kong o Traefik | Producto hecho | La seguridad queda en configuración, más difícil de mostrar en clase |
 
-## 4. API gateway
+### Cómo tener Eureka
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **A. Reutilizar el `discovery-server` de la entrega anterior (elegida)** | Ya está hecho y probado. Es la pieza original de Spring Cloud | Es lo único en Java; se compila dentro de Docker, no hace falta instalar Java |
+| B. Un registro propio en Python | Un solo lenguaje | No sería Eureka |
+
+## 4. Eureka y API gateway
+
+### Eureka
+
+- Cada servicio en Python se registra con la librería `py-eureka-client`: avisa cada 5 segundos y se da por caído a los 10.
+- El gateway pide a Eureka la dirección del servicio. Si hay varias copias, reparte las peticiones por turnos.
+- Si Eureka se cae, el gateway sigue con las últimas direcciones que conoció.
+- Los servicios se llaman entre sí también por Eureka, sin pasar por el gateway.
+
+### Gateway
 
 Sigue las mismas reglas que el gateway de `universidad/microservicios`:
 
@@ -89,7 +110,7 @@ Sigue las mismas reglas que el gateway de `universidad/microservicios`:
 2. Borra las cabeceras `X-Usuario-Id`, `X-Usuario-Rol` y `X-Clave-Interna` que mande el cliente.
 3. Las rutas públicas pasan sin token. Las demás exigen `Authorization: Bearer <token>` bien firmado y vigente.
 4. Comprueba el rol de la ruta.
-5. Reenvía la petición con `X-Usuario-Id`, `X-Usuario-Rol` y `X-Clave-Interna`.
+5. Busca el servicio en Eureka y reenvía la petición con `X-Usuario-Id`, `X-Usuario-Rol` y `X-Clave-Interna`.
 
 | Ruta | Destino | Quién |
 |---|---|---|
@@ -98,12 +119,13 @@ Sigue las mismas reglas que el gateway de `universidad/microservicios`:
 | `GET /api/usuarios`, `PATCH /api/usuarios/{id}` | Usuarios | ADMIN |
 | `/api/carga/**` | Carga de datos | ADMIN |
 | `/api/apuestas/**` | Apuestas | Con sesión |
-| `GET /api/futbol/equipos/{id}/escudo` | Núcleo | Público: una imagen no puede mandar el token |
-| `POST /api/futbol/bajas` | Núcleo | ADMIN: cambia el análisis de todos |
+| `GET /api/futbol/teams/{id}/logo` | Núcleo | Público: una imagen no puede mandar el token |
+| `POST /api/futbol/absences` | Núcleo | ADMIN: cambia el análisis de todos |
+| `/api/futbol/sync`, `GET /api/futbol/status` | Núcleo | ADMIN, hasta que exista Carga de datos (etapa 3) |
 | Resto de `/api/futbol/**` | Núcleo | Con sesión |
-| `GET /api/estado` | El propio gateway | Público: qué servicios responden |
+| `GET /api/estado` | El propio gateway | Público: cuántas copias de cada servicio hay en Eureka |
 
-Una ruta que no está en la tabla responde 404. Si un servicio no responde, el gateway devuelve 503 con su nombre.
+Lo que no se usa en esta versión (`captures`, `me` y `radar/investigate` del núcleo) y lo que no está en la tabla responden 404. El núcleo conserva sus rutas en inglés, como en el programa principal. Si un servicio no responde, el gateway devuelve 503 con su nombre.
 
 **JWT:** HS256, firmado por ms-usuarios con `JWT_SECRET` (32 caracteres o más) y válido 8 horas. Lleva `sub` (id), `usuario`, `rol`, `iat` y `exp`.
 
@@ -268,6 +290,7 @@ Los errores de validación salen junto a su campo. El token se guarda en `sessio
 | Carga de datos | Todo, con los últimos datos | Sincronizar |
 | Apuestas | Partidos, análisis y sorpresas | Apuesta del día y mis apuestas |
 | Núcleo | Login, perfil e historial de mis apuestas | Partidos, análisis y registrar apuestas |
+| Eureka | Todo, con las últimas direcciones conocidas | Encontrar un servicio que arranque después |
 
 Es la demostración principal para la clase: apagar un contenedor y ver que el resto responde.
 
@@ -277,7 +300,7 @@ Cada etapa termina con algo que se puede enseñar.
 
 | Etapa | Resultado |
 |---|---|
-| 0. Contenedores | El núcleo, su base y el panel arrancan con Docker Compose |
+| 0. Contenedores | Eureka, el núcleo, su base y el panel arrancan con Docker Compose |
 | 1. Usuarios y gateway | Registro, login, mi cuenta y administración; todo pasa por el gateway con JWT |
 | 2. Apuestas | Apuesta del día y mis apuestas salen del servicio nuevo, con su base |
 | 3. Carga de datos | Las descargas salen del núcleo y llegan por lotes |
@@ -289,6 +312,7 @@ Cada etapa termina con algo que se puede enseñar.
 
 ```
 servicios/
+  discovery-server/ Eureka, traído de la entrega anterior
   gateway/          autorizador JWT y rutas
   ms-usuarios/
   ms-carga-datos/
