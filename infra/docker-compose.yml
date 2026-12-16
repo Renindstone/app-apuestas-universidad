@@ -61,6 +61,33 @@ services:
     depends_on:
       nucleo: {condition: service_healthy}
 
+  usuarios-db:
+    <<: *comun
+    image: postgres:19
+    environment:
+      POSTGRES_USER: usuarios
+      POSTGRES_PASSWORD: ${USUARIOS_DB_CLAVE:?Falta USUARIOS_DB_CLAVE en el .env}
+      POSTGRES_DB: usuarios_db
+    volumes: [usuarios-datos:/var/lib/postgresql]
+    healthcheck: *postgres-sano
+
+  ms-usuarios:
+    <<: *comun
+    build: ../servicios/ms-usuarios
+    environment:
+      DATABASE_URL: postgresql+psycopg://usuarios:${USUARIOS_DB_CLAVE:?Falta USUARIOS_DB_CLAVE en el .env}@usuarios-db:5432/usuarios_db
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en el .env}
+      CLAVE_INTERNA: ${CLAVE_INTERNA:?Falta CLAVE_INTERNA en el .env}
+      ADMIN_CLAVE: ${ADMIN_CLAVE:?Falta ADMIN_CLAVE en el .env}
+      EUREKA_URL: http://eureka:8761/eureka
+    depends_on:
+      usuarios-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8081/health', timeout=3)"]
+      interval: 10s
+      start_period: 15s
+      retries: 6
+
   panel:
     <<: *comun
     build:
@@ -74,4 +101,5 @@ networks:
 
 volumes:
   nucleo-datos:
+  usuarios-datos:
   nucleo-var:

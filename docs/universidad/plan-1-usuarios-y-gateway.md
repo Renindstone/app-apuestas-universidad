@@ -112,7 +112,7 @@ def test_la_ia_esta_apagada_para_todos(s):
 - `errores.ErrorApi(estado: int, codigo: str, detalle: str)`
 - `POST /auth/registro` → 201 `{"id", "nombre_usuario", "rol"}`; `POST /auth/login` → 200 `{"token", "expira_en": 28800, "usuario": {"id", "nombre_usuario", "rol"}}`
 
-- [ ] **Pruebas que fallan** (PostgreSQL de prueba; cada una empieza con la tabla vacía):
+- [x] **Pruebas que fallan** (PostgreSQL de prueba; cada una empieza con la tabla vacía):
 
 ```python
 def test_registro_crea_un_apostador_aunque_pida_otro_rol(api):
@@ -148,10 +148,10 @@ def test_sin_clave_interna_responde_403(api_sin_clave): ...                 # NO
 def test_el_admin_se_crea_una_sola_vez_con_ADMIN_CLAVE(): ...
 ```
 
-- [ ] **Implementar.** Nombre de usuario: `^[A-Za-z0-9.-]{3,30}$`. Únicos con índices sobre `lower(...)`: el 409 sale de la base de datos, no de mirar antes. Si el usuario no existe se compara igual contra un hash fijo, para que la respuesta tarde lo mismo. Las tablas se crean al arrancar. Se registra en Eureka como `MS-USUARIOS`.
-- [ ] **Comprobar:** pruebas en verde; `MS-USUARIOS` en Eureka; Swagger en `/docs`.
-- [ ] **`README.md`** con el contrato, las validaciones y cómo probarlo.
-- [ ] **Commit:** «Microservicio de usuarios: registro y login con JWT».
+- [x] **Implementar.** Nombre de usuario: `^[A-Za-z0-9.-]{3,30}$`. Únicos con índices sobre `lower(...)`: el 409 sale de la base de datos, no de mirar antes. Si el usuario no existe se compara igual contra un hash fijo, para que la respuesta tarde lo mismo. Las tablas se crean al arrancar. Se registra en Eureka como `MS-USUARIOS`.
+- [x] **Comprobar:** pruebas en verde; `MS-USUARIOS` en Eureka; Swagger en `/docs`.
+- [x] **`README.md`** con el contrato, las validaciones y cómo probarlo.
+- [x] **Commit:** «Microservicio de usuarios: registro y login con JWT».
 
 ### Tarea 4: ms-usuarios, perfil y administración
 
