@@ -4,11 +4,10 @@ import time
 
 import jwt
 import pytest
-from pydantic import ValidationError
-
 from app.autorizador import Sesion, leer_token
 from app.config import Ajustes, ajustes
 from app.errores import ErrorGateway
+from pydantic import ValidationError
 
 
 def token(clave=None, algoritmo="HS256", quitar=(), **cambio) -> str:

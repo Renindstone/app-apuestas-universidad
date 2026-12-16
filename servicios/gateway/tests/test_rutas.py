@@ -1,5 +1,4 @@
 import pytest
-
 from app.errores import ErrorGateway
 from app.rutas import resolver
 

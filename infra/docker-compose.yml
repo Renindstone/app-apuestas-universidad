@@ -88,6 +88,21 @@ services:
       start_period: 15s
       retries: 6
 
+  gateway:
+    <<: *comun
+    build: ../servicios/gateway
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en el .env}
+      CLAVE_INTERNA: ${CLAVE_INTERNA:?Falta CLAVE_INTERNA en el .env}
+      PANEL_URL: http://localhost:8090
+      EUREKA_URL: http://eureka:8761/eureka
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      start_period: 15s
+      retries: 6
+
   panel:
     <<: *comun
     build:

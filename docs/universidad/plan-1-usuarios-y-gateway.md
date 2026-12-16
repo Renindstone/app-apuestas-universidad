@@ -209,10 +209,10 @@ def test_token_vencido_mal_firmado_sin_rol_o_con_algoritmo_none_responde_401(): 
 
 **Deja listo:** `registro.direccion(servicio: str) -> str | None` (por turnos entre las copias) y `registro.copias() -> dict[str, int]`; `GET /api/estado` → `[{"servicio", "copias"}]`.
 
-- [ ] **Pruebas que fallan** (con servicios de mentira de `httpx.MockTransport`): `test_borra_las_cabeceras_falsas_y_pone_las_del_token`, `test_un_apostador_no_entra_en_rutas_de_admin` (403), `test_cuenta_desactivada_pierde_el_acceso_al_pasar_30_segundos`, `test_el_rol_que_vale_es_el_de_la_cuenta_no_el_del_token`, `test_si_usuarios_no_responde_se_fia_del_token`, `test_servicio_sin_copias_responde_503_con_su_nombre`, `test_reparte_entre_dos_copias`, `test_si_eureka_se_cae_usa_la_ultima_direccion`, `test_conserva_codigo_cuerpo_consulta_e_idioma`, `test_cors_solo_acepta_el_panel`.
-- [ ] **Implementar.** Espera 2 s para conectar y 30 s para responder (recalcular apuestas tarda). Un GET que no conecta se reintenta con otra copia; un POST no, para no registrar dos veces.
-- [ ] **Comprobar** con todo encendido: registro y login por el 8080, y `GET /api/futbol/matches` con el token devuelve partidos.
-- [ ] **Commit:** «Gateway: reenvío por Eureka y estado de los servicios».
+- [x] **Pruebas que fallan** (con servicios de mentira de `httpx.MockTransport`): `test_borra_las_cabeceras_falsas_y_pone_las_del_token`, `test_un_apostador_no_entra_en_rutas_de_admin` (403), `test_cuenta_desactivada_pierde_el_acceso_al_pasar_30_segundos`, `test_el_rol_que_vale_es_el_de_la_cuenta_no_el_del_token`, `test_si_usuarios_no_responde_se_fia_del_token`, `test_servicio_sin_copias_responde_503_con_su_nombre`, `test_reparte_entre_dos_copias`, `test_si_eureka_se_cae_usa_la_ultima_direccion`, `test_conserva_codigo_cuerpo_consulta_e_idioma`, `test_cors_solo_acepta_el_panel`.
+- [x] **Implementar.** Espera 2 s para conectar y 30 s para responder (recalcular apuestas tarda). Un GET que no conecta se reintenta con otra copia; un POST no, para no registrar dos veces.
+- [x] **Comprobar** con todo encendido: registro y login por el 8080, y `GET /api/futbol/matches` con el token devuelve partidos.
+- [x] **Commit:** «Gateway: reenvío por Eureka y estado de los servicios».
 
 ### Tarea 7: panel, entrar y crear cuenta
 
