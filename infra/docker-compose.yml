@@ -1,0 +1,75 @@
+# Todo el sistema. Desde la raíz del proyecto, con el .env copiado de .env.example:
+#   docker compose -f infra/docker-compose.yml --env-file .env up -d --build
+# Panel: http://localhost:8090 · Eureka: http://localhost:8761
+name: apuestas-universidad
+
+x-comun: &comun
+  restart: unless-stopped
+  networks: [apuestas-uni]
+
+x-nucleo: &nucleo
+  <<: *comun
+  image: apuestas-universidad/nucleo
+  environment:
+    APUESTAS_DATABASE_URL: postgresql+psycopg://nucleo:${NUCLEO_DB_CLAVE:?Falta NUCLEO_DB_CLAVE en el .env}@nucleo-db:5432/nucleo_db
+    APUESTAS_BSD_KEY: ${APUESTAS_BSD_KEY:-}
+    APUESTAS_CAPTURES_ENGINE: none
+  volumes: [nucleo-var:/app/var]
+
+services:
+  eureka:
+    <<: *comun
+    build: ../servicios/discovery-server
+    environment:
+      EUREKA_HOSTNAME: eureka
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    ports: ["127.0.0.1:8761:8761"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8761"]
+      interval: 5s
+      retries: 20
+
+  nucleo-db:
+    <<: *comun
+    image: postgres:19
+    environment:
+      POSTGRES_USER: nucleo
+      POSTGRES_PASSWORD: ${NUCLEO_DB_CLAVE:?Falta NUCLEO_DB_CLAVE en el .env}
+      POSTGRES_DB: nucleo_db
+    volumes: [nucleo-datos:/var/lib/postgresql]
+    healthcheck: &postgres-sano
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 20
+
+  nucleo:
+    <<: *nucleo
+    build: ..
+    depends_on:
+      nucleo-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8084/health', timeout=3)"]
+      interval: 10s
+      start_period: 30s
+      retries: 6
+
+  nucleo-worker:
+    <<: *nucleo
+    command: ["apuestas", "worker"]
+    depends_on:
+      nucleo: {condition: service_healthy}
+
+  panel:
+    <<: *comun
+    build:
+      context: ../web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8080/api/futbol
+    ports: ["127.0.0.1:8090:8090"]
+
+networks:
+  apuestas-uni:
+
+volumes:
+  nucleo-datos:
+  nucleo-var:

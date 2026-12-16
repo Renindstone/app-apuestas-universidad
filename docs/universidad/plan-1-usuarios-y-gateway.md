@@ -6,7 +6,7 @@
 
 **Arquitectura:** el programa actual pasa a ser el núcleo, dentro de un contenedor. Delante va un gateway en FastAPI que valida el JWT y encuentra los servicios en Eureka. ms-usuarios es el primer microservicio, con su propia base.
 
-**Tecnologías:** Python 3.14, FastAPI, SQLAlchemy, PyJWT, bcrypt, httpx, py-eureka-client, PostgreSQL 18, Spring Cloud Eureka, Next.js 16, Docker Compose.
+**Tecnologías:** Python 3.14, FastAPI, SQLAlchemy, PyJWT, bcrypt, httpx, py-eureka-client, PostgreSQL 19, Spring Cloud Eureka, Next.js 16, Docker Compose.
 
 **Diseño:** [diseno.md](diseno.md). Cubre las etapas 0 y 1. Apuestas y Carga de datos tendrán su propio plan.
 
@@ -61,15 +61,15 @@ web/src/app/{entrar,crear-cuenta,cuenta,usuarios}/page.tsx
 
 **Deja listo:** servicios de Compose `eureka`, `nucleo-db`, `nucleo`, `nucleo-worker` y `panel`, en la red `apuestas-uni` y con el proyecto `apuestas-universidad`.
 
-- [ ] **Subir la memoria de Docker a 6 GB.** Guardar una copia de `settings-store.json`, añadir `"MemoryMiB": 6144` con Docker detenido y arrancarlo. Comprobar: `docker info --format '{{.MemTotal}}'` da más de 6.000.000.000. Si este motor no lee ese ajuste, pedir al dueño que lo cambie en Settings → Resources.
-- [ ] **Traer Eureka:** copiar `servicios/renzo/discovery-server` de la rama `origin/universidad/microservicios` a `servicios/discovery-server`, sin cambios en su código.
-- [ ] **Dockerfile del núcleo:** base `python:3.14-slim`, instala el paquete, usuario sin privilegios. La API arranca con `alembic upgrade head` y `apuestas api --host 0.0.0.0 --port 8084`; el worker usa la misma imagen con `apuestas worker`. Los dos comparten el volumen `nucleo-var` en `/app/var`.
-- [ ] **Dockerfile del panel:** compila con `NEXT_PUBLIC_API_URL=http://localhost:8080/api/futbol` y arranca en el 8090.
-- [ ] **Compose:** `nucleo-db` es `postgres:18` con volumen propio y `healthcheck`; `nucleo` espera a que esté sana. Cada contraseña sale de `.env` y, si falta, Compose se detiene con un mensaje que la nombra.
-- [ ] **`.env.example`:** `JWT_SECRET`, `CLAVE_INTERNA`, `ADMIN_CLAVE`, `NUCLEO_DB_CLAVE`, `USUARIOS_DB_CLAVE` y `APUESTAS_BSD_KEY`, sin valores y con una línea que explique cada una.
-- [ ] **`infra/cargar-nucleo.sh <copia.dump>`:** restaura en `nucleo-db` una copia hecha con `pg_dump -Fc`, sin las filas de `app_user`, `user_bet`, `user_bet_leg`, `odds_capture`, `pick_review`, `review_vote` y `ai_note`, y después reentrena. La copia se hace desde el programa principal, que no se detiene.
-- [ ] **Comprobar:** `docker compose -f infra/docker-compose.yml --env-file .env up -d --build`; `docker compose ps` muestra todo sano; http://localhost:8761 abre la página de Eureka; el núcleo tiene más de 30.000 partidos.
-- [ ] **Commit:** «El programa actual en contenedores, con Eureka».
+- [x] **Subir la memoria de Docker a 6 GB.** Guardar una copia de `settings-store.json`, añadir `"MemoryMiB": 6144` con Docker detenido y arrancarlo. Comprobar: `docker info --format '{{.MemTotal}}'` da más de 6.000.000.000. Si este motor no lee ese ajuste, pedir al dueño que lo cambie en Settings → Resources.
+- [x] **Traer Eureka:** copiar `servicios/renzo/discovery-server` de la rama `origin/universidad/microservicios` a `servicios/discovery-server`, sin cambios en su código.
+- [x] **Dockerfile del núcleo:** base `python:3.14-slim`, instala el paquete, usuario sin privilegios. La API arranca con `alembic upgrade head` y `apuestas api --host 0.0.0.0 --port 8084`; el worker usa la misma imagen con `apuestas worker`. Los dos comparten el volumen `nucleo-var` en `/app/var`.
+- [x] **Dockerfile del panel:** compila con `NEXT_PUBLIC_API_URL=http://localhost:8080/api/futbol` y arranca en el 8090.
+- [x] **Compose:** `nucleo-db` es `postgres:19` con volumen propio y `healthcheck`; `nucleo` espera a que esté sana. Cada contraseña sale de `.env` y, si falta, Compose se detiene con un mensaje que la nombra.
+- [x] **`.env.example`:** `JWT_SECRET`, `CLAVE_INTERNA`, `ADMIN_CLAVE`, `NUCLEO_DB_CLAVE`, `USUARIOS_DB_CLAVE` y `APUESTAS_BSD_KEY`, sin valores y con una línea que explique cada una.
+- [x] **`infra/cargar-nucleo.sh <copia.dump>`:** restaura en `nucleo-db` una copia hecha con `pg_dump -Fc`, sin las filas de `app_user`, `user_bet`, `user_bet_leg`, `odds_capture`, `pick_review`, `review_vote` y `ai_note`, y después reentrena. La copia se hace desde el programa principal, que no se detiene.
+- [x] **Comprobar:** `docker compose -f infra/docker-compose.yml --env-file .env up -d --build`; `docker compose ps` muestra todo sano; http://localhost:8761 abre la página de Eureka; el núcleo tiene más de 30.000 partidos.
+- [x] **Commit:** «El programa actual en contenedores, con Eureka».
 
 ### Tarea 2: el núcleo solo atiende al gateway
 
