@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiKeyForm, Button, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
-import { type ApiError, apiUrl, DIRECT_API_URL, post, put, useApi } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { Button, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
+import { type ApiError, post, useApi } from "@/lib/api";
 import { ago, dateTimeLima, int, pct, shortDate, todayLima } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import { useMe } from "@/lib/me";
-import type { DataStatus, Me, SyncStatus } from "@/lib/types";
+import type { DataStatus, SyncStatus } from "@/lib/types";
 
 const sources = (): Record<string, { name: string; what: string }> => ({
   fdco: {
@@ -236,70 +235,8 @@ export function DatosView() {
           </Section>
         </>
       )}
-      <Conexion />
-      <Inteligencia />
+      <Servicios />
     </>
-  );
-}
-
-/** Interruptor de la IA de este usuario: capturas y explicaciones de Claude */
-function Inteligencia() {
-  const { me, mutate } = useMe();
-  const [state, setState] = useState<{ busy: boolean; error?: ApiError }>({ busy: false });
-  async function set(on: boolean) {
-    setState({ busy: true });
-    try {
-      await mutate(await put<Me>("/me", { ai_enabled: on }), { revalidate: false });
-      setState({ busy: false });
-    } catch (e) {
-      setState({ busy: false, error: e as ApiError });
-    }
-  }
-  const option = (on: boolean, label: string) => {
-    const active = me?.ai_enabled === on;
-    return (
-      <button
-        type="button"
-        aria-pressed={active}
-        disabled={!me || state.busy}
-        onClick={() => set(on)}
-        className={`h-10 border px-4 text-interfaz font-bold transition-colors disabled:opacity-60 ${
-          active ? "border-tinta bg-tinta text-papel" : "border-tinta bg-hoja text-tinta hover:bg-tinta hover:text-papel"
-        }`}
-      >
-        {label}
-      </button>
-    );
-  };
-  return (
-    <Section
-      id="ia"
-      title={tr("Inteligencia artificial", "Artificial intelligence")}
-      intro={tr(
-        "Cada usuario decide si usa la IA en el panel. Los números del modelo no cambian: la IA nunca los calcula.",
-        "Each user decides whether to use AI in the panel. The model's numbers do not change: the AI never calculates them.",
-      )}
-    >
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <p className="text-interfaz font-bold">{tr("Usar IA en el panel", "Use AI in the panel")}</p>
-        <div role="group" aria-label={tr("Usar IA en el panel", "Use AI in the panel")} className="flex">
-          {option(true, tr("Encendida", "On"))}
-          {option(false, tr("Apagada", "Off"))}
-        </div>
-      </div>
-      {state.error && <ErrorNote error={state.error} />}
-      <p className="mt-4 text-interfaz">{tr("Si la apagas:", "If you turn it off:")}</p>
-      <ul className="mt-1 max-w-[72ch] list-disc space-y-1 pl-5 text-interfaz text-grafito">
-        <li>{tr("desaparecen «Capturas» del menú y «¿Viste una cuota?» de Hoy;", "“Screenshots” disappears from the menu and “Spotted some odds?” from Today;")}</li>
-        <li>
-          {tr(
-            "«Por qué falló» y «Sorpresas» muestran solo los números, sin la explicación de Claude;",
-            "“Why it lost” and “Surprises” show only the numbers, without Claude's explanation;",
-          )}
-        </li>
-        <li>{tr("no se procesan tus capturas pendientes.", "your pending screenshots are not processed.")}</li>
-      </ul>
-    </Section>
   );
 }
 
@@ -319,35 +256,32 @@ function Modelo({ asOf }: { asOf: string | null }) {
   );
 }
 
-const noop = () => () => {};
-
-function Conexion() {
-  const health = useApi<{ ok: boolean; version: string }>("/health");
-  const url = useSyncExternalStore(noop, apiUrl, () => DIRECT_API_URL);
-
+/** Los microservicios, según Eureka */
+function Servicios() {
+  const { data, error, mutate } = useApi<{ servicio: string; copias: number }[]>("/api/estado", { refreshInterval: 10_000 });
   return (
     <Section
-      title={tr("Conexión", "Connection")}
-      intro={tr(
-        "Desde esta misma máquina la API no pide clave. Si abres el panel desde otro equipo, escribe tu clave (apuestas user create-key). Se guarda solo en este navegador.",
-        "From this same machine the API asks for no key. If you open the panel from another computer, type your key (apuestas user create-key). It is only saved in this browser.",
-      )}
+      title={tr("Servicios", "Services")}
+      intro={tr("Los microservicios que Eureka tiene registrados ahora. Se actualiza solo.", "The microservices Eureka has registered right now. It updates itself.")}
     >
-      <dl className="mb-5 grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-interfaz">
-        <dt className="text-grafito">API</dt>
-        <dd className="num font-semibold break-all">{url}</dd>
-        <dt className="text-grafito">{tr("Estado", "Status")}</dt>
-        <dd>
-          {health.error ? (
-            <Tag tone="rojo">{tr("Sin conexión", "No connection")}</Tag>
-          ) : health.data ? (
-            <Tag tone="boli">{tr(`Conectada, versión ${health.data.version}`, `Connected, version ${health.data.version}`)}</Tag>
-          ) : (
-            <span className="text-grafito">{tr("Comprobando…", "Checking…")}</span>
-          )}
-        </dd>
-      </dl>
-      <ApiKeyForm label={tr("Clave de la API (opcional)", "API key (optional)")} />
+      {error ? (
+        <ErrorNote error={error} onRetry={() => mutate()} />
+      ) : !data ? (
+        <Loading lines={2} />
+      ) : (
+        <ul className="max-w-xl divide-y divide-regla-suave text-interfaz">
+          {data.map((s) => (
+            <li key={s.servicio} className="flex items-center justify-between gap-4 py-2.5">
+              <span className="font-semibold">{s.servicio}</span>
+              {s.copias > 0 ? (
+                <Tag tone="boli">{s.copias === 1 ? tr("Encendido", "Running") : tr(`Encendido, ${s.copias} copias`, `Running, ${s.copias} copies`)}</Tag>
+              ) : (
+                <Tag tone="rojo">{tr("Apagado", "Off")}</Tag>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   );
 }

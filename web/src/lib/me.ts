@@ -1,8 +1,8 @@
-import { useApi } from "@/lib/api";
 import type { Me } from "@/lib/types";
 
-/** El usuario de esta clave y si usa la IA (con la IA apagada se esconden capturas y explicaciones de Claude) */
-export function useMe() {
-  const { data, mutate } = useApi<Me>("/me");
-  return { me: data, mutate };
+// En esta versión no hay capturas ni agentes de Claude: las pantallas heredadas los esconden con la IA apagada
+const ME: Me = { username: "", ai_enabled: false, can_investigate: false };
+
+export function useMe(): { me: Me } {
+  return { me: ME };
 }

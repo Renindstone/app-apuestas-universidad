@@ -6,21 +6,23 @@ import { ScrollRow } from "@/components/ScrollRow";
 import { longDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { LangSwitch, tr } from "@/lib/i18n";
-import { useMe } from "@/lib/me";
+import { useSession } from "@/lib/session";
 
 export function Nav() {
   const path = usePathname();
-  const { me } = useMe();
+  const session = useSession();
   const all = [
     { href: "/", label: tr("Hoy", "Today") },
     { href: "/partidos", label: tr("Partidos", "Matches") },
     { href: "/sorpresas", label: tr("Sorpresas", "Surprises") },
     { href: "/evaluar", label: tr("Evaluar cuota", "Check odds") },
-    { href: "/capturas", label: tr("Capturas", "Screenshots") },
     { href: "/rendimiento", label: tr("Mis apuestas", "My bets") },
-    { href: "/datos", label: tr("Datos", "Data") },
+    { href: "/cuenta", label: tr("Mi cuenta", "My account") },
+    { href: "/datos", label: tr("Datos", "Data"), admin: true },
+    { href: "/usuarios", label: tr("Usuarios", "Users"), admin: true },
   ];
-  const links = me?.ai_enabled === false ? all.filter((l) => l.href !== "/capturas") : all;
+  if (!session) return null;
+  const links = all.filter((l) => !l.admin || session.usuario.rol === "ADMIN");
   return (
     <nav aria-label={tr("Secciones", "Sections")}>
       {/* En el celular el menú no cabe: se desplaza de lado, con una flecha que lo indica */}

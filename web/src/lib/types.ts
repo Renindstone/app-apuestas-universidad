@@ -872,3 +872,23 @@ export interface BookOdds {
   captured_local: string | null;
   odds: BookOdd[];
 }
+
+/** Cuenta de ms-usuarios (`GET /api/usuarios/me`) */
+export interface Perfil {
+  id: number;
+  nombre_usuario: string;
+  rol: "ADMIN" | "APOSTADOR";
+  correo: string;
+  activo: boolean;
+  banca: number;
+  moneda: string;
+  creado_en: string;
+  ultimo_acceso: string | null;
+}
+
+export interface PaginaUsuarios {
+  total: number;
+  pagina: number;
+  por_pagina: number;
+  usuarios: Perfil[];
+}

@@ -1,7 +1,7 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from "react";
-import { type ApiError, getApiKey, setApiKey } from "@/lib/api";
+import type { ReactNode } from "react";
+import type { ApiError } from "@/lib/api";
 import { pct } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 
@@ -57,17 +57,6 @@ export function ErrorNote({ error, onRetry }: { error: ApiError | Error; onRetry
   // Reintentar solo tiene sentido si la API no respondió o falló; un 404 o un 400 no cambian
   const status = "status" in error ? error.status : 0;
   const retryable = status === 0 || status >= 500;
-  if (status === 401) {
-    return (
-      <div role="alert" className="max-w-[68ch] border-t-[3px] border-boli bg-boli-suave/60 px-4 py-3">
-        <p className="font-semibold">{error.message}</p>
-        <p className="mt-0.5 mb-3 text-interfaz">
-          {tr("Escribe la clave que te pasaron. Se guarda solo en este navegador.", "Type the key you were given. It is only saved in this browser.")}
-        </p>
-        <ApiKeyForm onSaved={() => window.location.reload()} />
-      </div>
-    );
-  }
   return (
     <div role="alert" className="max-w-[68ch] border-t-[3px] border-rojo bg-rojo-suave/60 px-4 py-3">
       <p className="font-semibold">{tr("No se pudo cargar", "Could not load")}</p>
@@ -78,53 +67,6 @@ export function ErrorNote({ error, onRetry }: { error: ApiError | Error; onRetry
         </button>
       )}
     </div>
-  );
-}
-
-const noop = () => () => {};
-
-/** Clave de acceso a la API, guardada en este navegador (para usar el panel desde otro equipo). */
-export function ApiKeyForm({ label, onSaved }: { label?: string; onSaved?: (key: string) => void }) {
-  const stored = useSyncExternalStore(noop, getApiKey, () => "");
-  const [key, setKey] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const value = key ?? stored;
-
-  function save(e: FormEvent) {
-    e.preventDefault();
-    setApiKey(value.trim());
-    setSaved(true);
-    onSaved?.(value.trim());
-  }
-
-  return (
-    <>
-      <form onSubmit={save} className="flex max-w-xl flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <label htmlFor="clave" className="mb-1 block text-nota font-semibold">
-            {label ?? tr("Clave de acceso", "Access key")}
-          </label>
-          <input
-            id="clave"
-            type="password"
-            autoComplete="off"
-            value={value}
-            onChange={(e) => {
-              setKey(e.target.value);
-              setSaved(false);
-            }}
-            placeholder="apk_…"
-            className="h-11 w-full border border-regla bg-hoja px-3 text-tinta focus:border-boli"
-          />
-        </div>
-        <Button type="submit">{tr("Guardar clave", "Save key")}</Button>
-      </form>
-      {saved && (
-        <p className="mt-2 text-nota text-grafito">
-          {value.trim() ? tr("Clave guardada.", "Key saved.") : tr("Clave borrada.", "Key removed.")}
-        </p>
-      )}
-    </>
   );
 }
 
