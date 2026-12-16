@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # Bzzoiro Sports Data (gratis, 7.500 peticiones al día): alineaciones, bajas, jugadores y calendario. Vacía = no se usa
     bsd_key: str = ""
 
+    # Los microservicios (docs/universidad/diseno.md). Sin clave interna la API no atiende a nadie
+    clave_interna: str = ""
+    eureka_url: str = ""
+    # Capturas y agentes de Claude: necesitan la PC y la suscripción del dueño, así que aquí no están
+    ia_disponible: bool = False
+
     # Fuentes opcionales
     oddspapi_key: str = ""
     # Casas de OddsPapi (slugs). Cada una cuesta 1 petición al día. betano.pe = Betano Perú; Pinnacle da la

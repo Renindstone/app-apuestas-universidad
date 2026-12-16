@@ -15,6 +15,12 @@ def no_oddspapi(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def con_ia(monkeypatch):
+    """Las pruebas heredadas de capturas y agentes siguen comprobando ese código, aunque aquí esté apagado."""
+    monkeypatch.setattr(get_settings(), "ia_disponible", True)
+
+
+@pytest.fixture(autouse=True)
 def no_bsd(monkeypatch):
     """Ni a BSD, aunque la clave del dueño esté en `.env`."""
 

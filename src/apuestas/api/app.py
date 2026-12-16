@@ -1,7 +1,6 @@
 """API REST (FastAPI). Documentación interactiva en /docs.
 
-Autenticación: cabecera `X-API-Key` con la clave del usuario. Desde la propia máquina (127.0.0.1)
-se permite sin clave usando el usuario por defecto.
+Solo atiende al gateway: exige la cabecera `X-Clave-Interna` (api/interno.py) y toma el usuario de `X-Usuario-Id`.
 """
 
 from __future__ import annotations
@@ -13,14 +12,13 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from apuestas import __version__
-from apuestas.api import i18n
+from apuestas.api import i18n, interno
 from apuestas.config import get_settings
-from apuestas.db.session import session_scope
 from apuestas.services import (
     ai_notes,
     capture_engines,
@@ -30,7 +28,6 @@ from apuestas.services import (
     queries,
     radar,
     sync,
-    tracker,
     verdict,
 )
 
@@ -43,21 +40,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         capture_engines.recover()  # capturas que quedaron pendientes o a medias
     except Exception:  # noqa: BLE001 - que la API arranque aunque la BD no esté lista
         log.exception("No se pudo revisar la cola de capturas")
-    yield
+    async with interno.registrado():
+        yield
 
 
 app = FastAPI(title="Apuestas fútbol", version=__version__, lifespan=lifespan,
               description="Análisis de apuestas: Premier League, Bundesliga, LaLiga, Serie A, Ligue 1, Primeira Liga, "
                           "Pro League (Bélgica), Süper Lig (Turquía), Eredivisie, Champions League y UEFA Nations League")
-
-# Panel web (web/, Next.js) en desarrollo local
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Content-Type", "X-API-Key", "Accept-Language"],
-)
-
 
 @app.middleware("http")
 async def english(request: Request, call_next):
@@ -76,27 +65,26 @@ async def english(request: Request, call_next):
                     headers=headers, media_type="application/json")
 
 
-LOCAL_CLIENTS = ("127.0.0.1", "::1", "localhost", "testclient")
-# Cabeceras que añaden los proxies y túneles (nginx, cloudflared, ngrok…): la petición viene de fuera aunque
-# llegue desde 127.0.0.1, así que no se trata como local y necesita clave.
-FORWARD_HEADERS = ("x-forwarded-for", "x-forwarded-host", "forwarded", "x-real-ip", "cf-connecting-ip")
+app.middleware("http")(interno.solo_gateway)
 
 
-def is_local(request: Request) -> bool:
-    client = request.client.host if request.client else ""
-    return client in LOCAL_CLIENTS and not any(h in request.headers for h in FORWARD_HEADERS)
+@app.exception_handler(HTTPException)
+async def errores(_: Request, exc: HTTPException) -> Response:
+    codigo = {400: "DATO_INVALIDO", 401: "NO_AUTORIZADO", 403: "SIN_PERMISO", 404: "NO_ENCONTRADO", 409: "CONFLICTO"}
+    return interno.error(exc.status_code, codigo.get(exc.status_code, "ERROR"), str(exc.detail))
 
 
-def current_user(request: Request, x_api_key: str | None = Header(default=None)) -> str:
-    if x_api_key:
-        with session_scope() as s:
-            user = tracker.user_by_key(s, x_api_key)
-            if user is None:
-                raise HTTPException(401, "Clave inválida")
-            return user.username
-    if is_local(request):
-        return get_settings().default_user
-    raise HTTPException(401, "Falta la cabecera X-API-Key")
+@app.exception_handler(RequestValidationError)
+async def dato_invalido(_: Request, exc: RequestValidationError) -> Response:
+    campos = ", ".join(str(e["loc"][-1]) for e in exc.errors())
+    return interno.error(400, "DATO_INVALIDO", f"Revisa estos datos: {campos}.")
+
+
+def current_user(x_usuario_id: str | None = Header(default=None)) -> str:
+    """Nombre en el núcleo del usuario que manda el gateway, hasta que las apuestas salgan a su servicio (etapa 2)."""
+    if not (x_usuario_id or "").isdigit():
+        raise HTTPException(401, "Falta el usuario.")
+    return f"u{x_usuario_id}"
 
 
 def _wrap(fn, *args, **kwargs):

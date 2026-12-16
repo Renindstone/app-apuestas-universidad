@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from apuestas.api import i18n
 from apuestas.api.app import app
+from apuestas.config import get_settings
 from apuestas.services import analysis, picks, radar
 
 
@@ -44,15 +45,16 @@ def test_only_values_are_translated():
 
 
 @pytest.mark.parametrize(("header", "detail"), [
-    ("en", "Missing the X-API-Key header"),
-    ("en-GB,en;q=0.9", "Missing the X-API-Key header"),
-    ("es", "Falta la cabecera X-API-Key"),
-    (None, "Falta la cabecera X-API-Key"),
+    ("en", "Missing user."),
+    ("en-GB,en;q=0.9", "Missing user."),
+    ("es", "Falta el usuario."),
+    (None, "Falta el usuario."),
 ])
-def test_api_answers_in_the_language_asked(header, detail):
-    # Por un túnel la API pide clave: un error que no necesita la BD
-    headers = {"X-Forwarded-For": "190.12.3.4", **({"Accept-Language": header} if header else {})}
+def test_api_answers_in_the_language_asked(header, detail, monkeypatch):
+    # Sin usuario responde 401: un error que no necesita la BD
+    monkeypatch.setattr(get_settings(), "clave_interna", "secreta")
+    headers = {"X-Clave-Interna": "secreta", **({"Accept-Language": header} if header else {})}
     r = TestClient(app).get("/status", headers=headers)
     assert r.status_code == 401
-    assert r.json() == {"detail": detail}
+    assert r.json() == {"error": "NO_AUTORIZADO", "detalle": detail}
     assert "Accept-Language" in r.headers["vary"]

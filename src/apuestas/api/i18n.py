@@ -104,7 +104,7 @@ EXACT: dict[str, str] = {
     "Derbi de Estambul": "Istanbul derby",
     # Errores
     "Clave inválida": "Invalid key",
-    "Falta la cabecera X-API-Key": "Missing the X-API-Key header",
+    "Falta el usuario.": "Missing user.",
     "Modelos no entrenados todavía (apuestas train)": "Models not trained yet (apuestas train)",
     "Sin escudo": "No crest",
     "La imagen ya no está en el disco": "The image is no longer on disk",

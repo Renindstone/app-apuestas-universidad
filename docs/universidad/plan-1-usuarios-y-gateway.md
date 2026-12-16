@@ -77,7 +77,7 @@ web/src/app/{entrar,crear-cuenta,cuenta,usuarios}/page.tsx
 
 **Deja listo:** `current_user(x_clave_interna, x_usuario_id) -> str`, que devuelve `"u<id>"`: es el `username` del núcleo hasta que las apuestas salgan en la etapa 2. Ajustes `APUESTAS_CLAVE_INTERNA` y `APUESTAS_EUREKA_URL`.
 
-- [ ] **Pruebas que fallan:**
+- [x] **Pruebas que fallan:**
 
 ```python
 def test_sin_clave_interna_no_entra_ni_desde_la_propia_maquina(cliente):
@@ -97,10 +97,10 @@ def test_la_ia_esta_apagada_para_todos(s):
     assert tracker.ai_enabled(s, "u7") is False
 ```
 
-- [ ] **Implementar.** La clave se compara con `hmac.compare_digest`. Se quitan `is_local`, `X-API-Key` y CORS: ya los atiende el gateway. `ai_enabled` devuelve siempre `False`, y el worker no programa `ai_notes` ni `verdict`: así el panel esconde solo las capturas y los agentes.
-- [ ] **Registrar el núcleo en Eureka** como `NUCLEO` en el `lifespan`, con latido de 5 s y caducidad de 10 s. Si Eureka no responde, la API arranca igual y lo reintenta.
-- [ ] **Comprobar:** `pytest` del núcleo en verde; `NUCLEO` aparece en http://localhost:8761.
-- [ ] **Commit:** «El núcleo solo atiende al gateway y se registra en Eureka».
+- [x] **Implementar.** La clave se compara con `hmac.compare_digest`. Se quitan `is_local`, `X-API-Key` y CORS: ya los atiende el gateway. `ai_enabled` devuelve siempre `False`, y el worker no programa `ai_notes` ni `verdict`: así el panel esconde solo las capturas y los agentes.
+- [x] **Registrar el núcleo en Eureka** como `NUCLEO` en el `lifespan`, con latido de 5 s y caducidad de 10 s. Si Eureka no responde, la API arranca igual y lo reintenta.
+- [x] **Comprobar:** `pytest` del núcleo en verde; `NUCLEO` aparece en http://localhost:8761.
+- [x] **Commit:** «El núcleo solo atiende al gateway y se registra en Eureka».
 
 ### Tarea 3: ms-usuarios, registro y login
 

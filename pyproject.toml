@@ -32,6 +32,7 @@ dependencies = [
     "duckdb>=1.1",
     "rapidfuzz>=3.9",
     "tzdata",
+    "py-eureka-client==0.13.3",  # registro en Eureka
 ]
 
 [project.optional-dependencies]

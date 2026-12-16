@@ -424,9 +424,11 @@ def run() -> None:
     sched.add_job(job_post_match, "cron", minute="15,45", id="post_match")
     sched.add_job(job_odds, "cron", hour="*/3", minute=10, id="odds")
     sched.add_job(job_backfill, "cron", minute=50, id="backfill")
-    sched.add_job(job_ai_notes, "cron", minute="5,25,45", id="ai_notes")
+    if get_settings().ia_disponible:
+        sched.add_job(job_ai_notes, "cron", minute="5,25,45", id="ai_notes")
     # La mesa, 2 minutos después de cada búsqueda de alineaciones: en el mismo minuto miraba antes de que se confirmaran
-    sched.add_job(job_verdict, "cron", minute=f"{VERDICT_DELAY_MIN}-59/{LINEUP_EVERY_MIN}", id="verdict")
+    if get_settings().ia_disponible:
+        sched.add_job(job_verdict, "cron", minute=f"{VERDICT_DELAY_MIN}-59/{LINEUP_EVERY_MIN}", id="verdict")
     sched.add_job(catch_up, "date", run_date=datetime.now(tz) + timedelta(seconds=10), id="catch_up")
     log.info("Worker iniciado (%s). Tareas: %s", tz, [j.id for j in sched.get_jobs()])
     sched.start()
