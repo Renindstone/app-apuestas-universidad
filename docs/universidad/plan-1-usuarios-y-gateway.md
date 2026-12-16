@@ -222,11 +222,11 @@ def test_token_vencido_mal_firmado_sin_rol_o_con_algoritmo_none_responde_401(): 
 
 Antes de escribir: leer `web/AGENTS.md` y seguir la skill `disenio-panel`. Los textos, en español e inglés con `tr()`.
 
-- [ ] **`api.ts`:** manda `Authorization: Bearer`, lee `detalle` además de `detail` y entrega `campo`. Con un 401 fuera del login, borra la sesión y va a `/entrar?volver=<ruta actual>`. `volver` solo acepta rutas propias: empieza por `/` y no por `//`.
-- [ ] **`ConSesion`:** sin sesión, cualquier página lleva a `/entrar`, salvo `/entrar` y `/crear-cuenta`.
-- [ ] **Formularios:** etiqueta visible, `autocomplete` (`username`, `current-password`, `new-password`, `email`), error junto a su campo y anunciado a lectores de pantalla, y botón desactivado mientras se envía. Crear la cuenta inicia sesión.
-- [ ] **Comprobar:** `npm run lint` y `npm run build`; en el navegador, crear cuenta, entrar, borrar el token a mano en «Partidos» y ver que tras entrar vuelve a «Partidos».
-- [ ] **Commit:** «Panel: entrar y crear cuenta».
+- [x] **`api.ts`:** manda `Authorization: Bearer`, lee `detalle` además de `detail` y entrega `campo`. Con un 401 fuera del login, borra la sesión y va a `/entrar?volver=<ruta actual>`. `volver` solo acepta rutas propias: empieza por `/` y no por `//`.
+- [x] **`ConSesion`:** sin sesión, cualquier página lleva a `/entrar`, salvo `/entrar` y `/crear-cuenta`.
+- [x] **Formularios:** etiqueta visible, `autocomplete` (`username`, `current-password`, `new-password`, `email`), error junto a su campo y anunciado a lectores de pantalla, y botón desactivado mientras se envía. Crear la cuenta inicia sesión.
+- [x] **Comprobar:** `npm run lint` y `npm run build`; en el navegador, crear cuenta, entrar, borrar el token a mano en «Partidos» y ver que tras entrar vuelve a «Partidos».
+- [x] **Commit:** «Panel: entrar y crear cuenta».
 
 ### Tarea 8: panel, mi cuenta y usuarios
 
@@ -234,11 +234,11 @@ Antes de escribir: leer `web/AGENTS.md` y seguir la skill `disenio-panel`. Los t
 
 **Usa:** rutas de la tarea 4 por el gateway (`/api/usuarios/...`) y `useSession()`.
 
-- [ ] **Mi cuenta:** correo, contraseña y cerrar sesión. La banca se queda en «Mis apuestas» hasta la etapa 2: si no, habría dos.
-- [ ] **Usuarios (ADMIN):** tabla con búsqueda, páginas, rol y activar o desactivar. Desactivar pide confirmación. La propia fila no tiene acciones. En el celular, cada cuenta es una ficha.
-- [ ] **Menú:** «Datos» y «Usuarios» solo para ADMIN; «Mi cuenta» para todos. Si un apostador escribe `/usuarios` o `/datos` a mano, ve «No tienes permiso».
-- [ ] **Comprobar** con las dos cuentas, en escritorio y celular, claro y oscuro.
-- [ ] **Commit:** «Panel: mi cuenta y administración de usuarios».
+- [x] **Mi cuenta:** correo, contraseña y cerrar sesión. La banca se queda en «Mis apuestas» hasta la etapa 2: si no, habría dos.
+- [x] **Usuarios (ADMIN):** tabla con búsqueda, páginas, rol y activar o desactivar. Desactivar pide confirmación. La propia fila no tiene acciones. En el celular, cada cuenta es una ficha.
+- [x] **Menú:** «Datos» y «Usuarios» solo para ADMIN; «Mi cuenta» para todos. Si un apostador escribe `/usuarios` o `/datos` a mano, ve «No tienes permiso».
+- [x] **Comprobar** con las dos cuentas, en escritorio y celular, claro y oscuro.
+- [x] **Commit:** «Panel: mi cuenta y administración de usuarios».
 
 ### Tarea 9: prueba completa y documentación
 
