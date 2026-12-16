@@ -172,7 +172,7 @@ def test_el_admin_se_crea_una_sola_vez_con_ADMIN_CLAVE(): ...
 - `autorizador.leer_token(cabecera: str | None) -> Sesion`; `Sesion(usuario_id: int, usuario: str, rol: str)`
 - `ErrorGateway(estado: int, codigo: str, detalle: str)`
 
-- [ ] **Pruebas que fallan:**
+- [x] **Pruebas que fallan:**
 
 ```python
 @pytest.mark.parametrize("metodo, ruta, servicio, destino, acceso", [
@@ -198,8 +198,8 @@ def test_lo_que_no_esta_en_la_tabla_responde_404(ruta): ...
 def test_token_vencido_mal_firmado_sin_rol_o_con_algoritmo_none_responde_401(): ...  # NO_AUTORIZADO
 ```
 
-- [ ] **Implementar.** La ruta se decodifica hasta que no cambie y se rechaza si contiene `..`, `//` o `\`. `jwt.decode` fija `algorithms=["HS256"]` y exige `exp`, `sub` y `rol`. El gateway no arranca si `JWT_SECRET` tiene menos de 32 caracteres.
-- [ ] **Commit:** «Gateway: tabla de rutas y autorizador JWT».
+- [x] **Implementar.** La ruta se decodifica hasta que no cambie y se rechaza si contiene `..`, `//` o `\`. `jwt.decode` fija `algorithms=["HS256"]` y exige `exp`, `sub` y `rol`. El gateway no arranca si `JWT_SECRET` tiene menos de 32 caracteres.
+- [x] **Commit:** «Gateway: tabla de rutas y autorizador JWT».
 
 ### Tarea 6: gateway, reenvío con Eureka
 
