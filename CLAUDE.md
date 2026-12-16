@@ -1,13 +1,14 @@
-# Popepo-Bet: guía para Claude
+# Proyecto universitario (Popepo-Bet con 3 microservicios): guía para Claude
 
-La guía completa para cualquier IA está en `AGENTS.md` (se importa aquí). El estado del proyecto y el trabajo pendiente están en `docs/estado.md`.
+La guía completa para cualquier IA está en `AGENTS.md` (se importa aquí). El estado del proyecto y el trabajo pendiente están en `docs/universidad/estado.md`.
 
 @AGENTS.md
 
 ## Solo para Claude
 
 - Herramientas MCP del proyecto (`apuestas`): analizar partidos, evaluar cuotas, capturas, bajas y mis apuestas. Úsalas para consultar datos reales en vez de inventar números.
-- Al terminar cada cambio, actualiza `docs/estado.md` y su copia `docs/es/estado.md` junto con el resto de la documentación (inglés primero, español aparte; ver `AGENTS.md`) y anótalo en `CHANGELOG.md`.
+- Las herramientas MCP miran la base del **programa principal**, no la de este proyecto: aquí no sirven para comprobar un cambio.
+- Al terminar cada cambio, actualiza `docs/universidad/estado.md` y el `README.md` del servicio que tocaste. En esta rama la documentación nueva va solo en español.
 
 ## Qué skill usar
 
