@@ -159,9 +159,9 @@ def test_el_admin_se_crea_una_sola_vez_con_ADMIN_CLAVE(): ...
 
 **Deja listo:** `GET /me`, `PUT /me` `{correo}`, `PUT /me/clave` `{clave_actual, clave, clave_repetida}`, `PUT /me/banca` `{banca, moneda}`, `GET /?buscar=&pagina=` → `{"total", "pagina", "usuarios": [...]}` (20 por página), `PATCH /{id}` `{activo?, rol?}`, `GET /interno/usuarios/{id}` → `{"id", "nombre_usuario", "rol", "activo", "banca", "moneda"}`.
 
-- [ ] **Pruebas que fallan:** `test_ninguna_respuesta_trae_el_hash`, `test_cambiar_la_clave_pide_la_actual`, `test_banca_negativa_o_con_tres_decimales_responde_400`, `test_un_apostador_no_ve_la_lista` (403 SIN_PERMISO, también llamando al servicio sin gateway), `test_buscar_por_nombre_o_correo`, `test_el_admin_desactiva_y_cambia_el_rol`, `test_el_admin_no_puede_desactivarse_ni_quitarse_el_rol` (409 ADMIN_PROTEGIDO), `test_cuenta_que_no_existe_responde_404`.
-- [ ] **Implementar** y dejar las pruebas en verde.
-- [ ] **Commit:** «Perfil y administración de cuentas».
+- [x] **Pruebas que fallan:** `test_ninguna_respuesta_trae_el_hash`, `test_cambiar_la_clave_pide_la_actual`, `test_banca_negativa_o_con_tres_decimales_responde_400`, `test_un_apostador_no_ve_la_lista` (403 SIN_PERMISO, también llamando al servicio sin gateway), `test_buscar_por_nombre_o_correo`, `test_el_admin_desactiva_y_cambia_el_rol`, `test_el_admin_no_puede_desactivarse_ni_quitarse_el_rol` (409 ADMIN_PROTEGIDO), `test_cuenta_que_no_existe_responde_404`.
+- [x] **Implementar** y dejar las pruebas en verde.
+- [x] **Commit:** «Perfil y administración de cuentas».
 
 ### Tarea 5: gateway, rutas y autorizador JWT
 
