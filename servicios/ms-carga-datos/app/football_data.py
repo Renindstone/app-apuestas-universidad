@@ -124,7 +124,11 @@ def _decode(raw: bytes) -> str:
 
 
 def _leer(ruta: str, caduca: float | None) -> list[FDRow]:
-    return parse_csv(_decode(cliente.descargar(f"{BASE}/{ruta}.csv", caduca=caduca)))
+    url = f"{BASE}/{ruta}.csv"
+    texto = _decode(cliente.descargar(url, caduca=caduca))
+    if "Date" not in texto.partition("\n")[0]:
+        raise cliente.sin_datos(url)
+    return parse_csv(texto)
 
 
 def temporada(liga: str, ano: int, *, actual: bool) -> list[FDRow]:

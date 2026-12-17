@@ -6,7 +6,7 @@ No sabe de equipos ni de partidos: solo baja y entrega. Reconocer que «Man Unit
 
 ## Qué pasa si el núcleo está apagado
 
-1. La descarga se hace igual y sus lotes quedan **pendientes** en `carga_db`.
+1. Lo que no depende de él (calendario, resultados y cuotas) se baja una vez, y sus lotes quedan **pendientes** en `carga_db`. Mientras esperen, no se baja otra vez lo mismo.
 2. Cada minuto se vuelve a intentar.
 3. Cuando el núcleo vuelve, llegan todos, **en el orden en que se descargaron**: el detalle de un partido necesita que el partido ya exista.
 
@@ -27,8 +27,8 @@ Por el gateway, cada ruta lleva delante `/api/carga`.
 
 | Ruta | Para qué |
 |---|---|
-| `GET /interno/carga/pendientes?dias=&limite=` | Qué temporadas y qué partidos le faltan |
-| `POST /interno/carga/lotes` | Entregar un lote `{id, tipo, contenido}` |
+| `GET /interno/carga/pendientes?dias=&limite=` | Qué temporadas (`seasons: {fdco, bsd}`) y qué partidos le faltan |
+| `POST /interno/carga/lotes` | Entregar un lote `{id, tipo, contenido, creado_en}`. `creado_en` es cuándo se descargó: lo que llega días tarde no pasa por reciente |
 | `POST /interno/carga/entrenamiento` | Reentrenar al terminar |
 
 | `tipo` | Contenido | Uno por |
@@ -64,7 +64,7 @@ Los campos de cada uno están en `app/datos.py`. Los entregados se borran a los 
 | Cuotas | Cada 3 horas | Próximos partidos |
 | Entregar | Cada minuto | Los lotes en espera |
 
-Si la PC estaba apagada a las 05:30 o a las 08:30, esas dos se hacen al encenderla. Sin internet o con el núcleo apagado no se dan por hechas: se reintentan cada 15 minutos. Solo hay una descarga a la vez, también entre dos copias del servicio.
+Si la PC estaba apagada a las 05:30 o a las 08:30, esas dos se hacen al encenderla. Sin internet, si ninguna fuente responde o con el núcleo apagado no se dan por hechas: se reintentan cada 15 minutos. Solo hay una descarga a la vez, también entre dos copias del servicio.
 
 ## Tablas
 

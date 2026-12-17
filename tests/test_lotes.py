@@ -81,8 +81,8 @@ def partido(id=1, inicio=JUGADO, estado="finished", local=(10, "Manchester Unite
             "away_goals": 1 if estado == "finished" else None} | cambio
 
 
-def lote(tipo, contenido, id=None) -> dict:
-    return {"id": str(id or uuid4()), "tipo": tipo, "contenido": contenido}
+def lote(tipo, contenido, id=None, creado_en=None) -> dict:
+    return {"id": str(id or uuid4()), "tipo": tipo, "contenido": contenido, "creado_en": creado_en and creado_en.isoformat()}
 
 
 def resultados(*filas, liga="EPL") -> dict:
@@ -132,7 +132,7 @@ def test_si_falla_a_mitad_no_queda_nada_ni_se_da_por_recibido(interno, s, monkey
 def test_dos_envios_a_la_vez_del_mismo_lote(monkeypatch):
     """Contra PostgreSQL: el segundo espera al primero y no repite nada."""
     id, guardados = uuid4(), []
-    monkeypatch.setitem(lotes._GUARDAR, "cuotas", lambda _s, c: guardados.append(1) or len(c["rows"]))
+    monkeypatch.setitem(lotes._GUARDAR, "cuotas", lambda _s, c, _bajado: guardados.append(1) or len(c["rows"]))
 
     def mandar(_):
         with Session(get_engine()) as s, s.begin():
@@ -198,7 +198,9 @@ def test_detalle_guarda_alineacion_bajas_y_estadisticas(interno, s):
     enviar(interno, calendario(partido(1), partido(2, PROXIMO, "scheduled")))
     jugado, proximo = s.scalars(select(m.Match).order_by(m.Match.kickoff_utc))
     enviar(interno, detalle(jugado.id))
-    enviar(interno, detalle(proximo.id, jugado=False))
+    previa = detalle(proximo.id, jugado=False)
+    previa["contenido"]["detail"]["id"] = 2
+    enviar(interno, previa)
     s.expire_all()
     assert (jugado.lineup_status, proximo.lineup_status, jugado.details_fetched_at is not None) == ("confirmed", "predicted", True)
     assert contar(s, m.Lineup) == 2 and s.scalar(select(m.PlayerMatchStats.goals)) == 1
@@ -235,3 +237,35 @@ def test_una_seleccion_nunca_se_confunde_con_un_club(interno, s):
 
 def test_los_ids_son_uuid():
     assert lotes.Lote.model_validate(lote("cuotas", {"rows": []})).id.__class__ is UUID
+
+
+def test_un_detalle_con_el_numero_de_otro_partido_va_al_suyo(interno, s):
+    """Se cargó otra copia en el núcleo mientras el lote esperaba: el mismo número es ahora otro partido."""
+    enviar(interno, calendario(partido(5, local=(50, "Arsenal"), visitante=(60, "Everton"), home_goals=0, away_goals=0), partido(1)))
+    otro, suyo = (s.scalar(select(m.Match).where(m.Match.bsd_id == b)) for b in (5, 1))
+    enviar(interno, detalle(otro.id))
+    s.expire_all()
+    assert (otro.home_goals, otro.lineup_status, suyo.lineup_status) == (0, None, "confirmed")
+    s.delete(suyo)
+    s.commit()
+    assert interno.post("/interno/carga/lotes", json=detalle(otro.id)).status_code == 400
+
+
+# --------------------------------------------------------------------------- lo que se entrega tarde
+
+
+def test_lo_entregado_tarde_vale_desde_que_se_descargo(interno, s):
+    """El núcleo estuvo apagado tres días: lo que esperaba no es de hoy."""
+    hace = AHORA - timedelta(days=3)
+    enviar(interno, calendario(partido(1, PROXIMO, "scheduled")))
+    mt = s.scalar(select(m.Match))
+    enviar(interno, detalle(mt.id, jugado=False) | {"creado_en": hace.isoformat()})
+    s.expunge_all()  # SQLite solo recupera la zona horaria al cargar de nuevo
+    enviar(interno, lote("cuotas", {"rows": [fila(gl=None, gv=None, inicio=PROXIMO, stats={}, odds=[cuota(kind="opening")])]}, creado_en=hace))
+    s.expunge_all()
+    mt = s.scalar(select(m.Match))
+    vistos = (mt.details_fetched_at, s.scalar(select(m.Availability.last_seen_at)), s.scalar(select(m.OddsSnapshot.last_seen_at)))
+    assert {v.replace(tzinfo=UTC) for v in vistos} == {hace}
+    enviar(interno, detalle(mt.id, jugado=False) | {"creado_en": (AHORA + timedelta(days=9)).isoformat()})  # un reloj adelantado
+    s.expire_all()
+    assert mt.details_fetched_at.replace(tzinfo=UTC) < AHORA + timedelta(hours=1)

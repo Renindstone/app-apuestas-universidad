@@ -49,7 +49,6 @@ def recibir(lote: lotes.Lote) -> dict:
 # el once típico); de los torneos de selecciones, lo jugado con sus alineaciones
 COMPLETAS = [c.code for c in COMPETITIONS.values() if c.tier == "full"]
 CON_DETALLE = [*COMPLETAS, *(c.code for c in COMPETITIONS.values() if c.tier == "light" and c.fotmob_stats)]
-DE_FOOTBALL_DATA = {c.code for c in COMPETITIONS.values() if c.fd_code or c.fd_extra}
 TERMINADO = timedelta(hours=3)  # desde el inicio
 ALINEACIONES = timedelta(minutes=75)
 
@@ -77,14 +76,19 @@ def pendientes(dias: Annotated[int, Query(ge=1, le=14)] = 4, limite: Annotated[i
                 .where(m.Competition.code.in_(ligas), m.Match.bsd_id.is_not(None), *donde).order_by(orden).limit(tope))]
 
         por_jugar = (m.Match.status == "scheduled", m.Match.kickoff_utc >= ahora - TERMINADO)
-        # Con que falte una liga se pide todo: la primera carga pudo cortarse a la mitad. Repetirla apenas cuesta, por la caché
+        # Con que falte una liga se pide todo: la primera carga pudo cortarse a la mitad. Repetirla apenas cuesta, por la caché.
+        # A cada fuente, lo que solo trae ella: las copas y las selecciones son de BSD (no todas se juegan cada año)
+        anteriores = range(actual - get_settings().history_seasons, actual)
+        de_fdco = {c.code for c in COMPETITIONS.values() if c.fd_code or c.fd_extra}
+        deben = {"fdco": de_fdco, "bsd": {c.code for c in COMPETITIONS.values() if c.code not in de_fdco and (
+            c.fotmob_seasons is None or not c.fotmob_seasons.keys().isdisjoint(anteriores))}}
         con_historial = set(s.scalars(select(m.Competition.code).where(select(m.Match.id).join(m.Season).where(
             m.Match.competition_id == m.Competition.id, m.Match.status == "finished", m.Season.start_year < actual).exists())))
         return {
-            "seasons": [actual] if con_historial >= DE_FOOTBALL_DATA else list(range(actual - get_settings().history_seasons, actual + 1)),
+            "seasons": {fuente: [actual] if con_historial >= ligas else [*anteriores, actual] for fuente, ligas in deben.items()},
             "upcoming": buscar(COMPLETAS, *por_jugar, m.Match.kickoff_utc <= ahora + timedelta(days=dias)),
             "played": buscar(CON_DETALLE, m.Match.kickoff_utc < ahora - TERMINADO, m.Match.status.in_(["finished", "scheduled"]),
-                             or_(m.Match.details_fetched_at.is_(None), m.Match.details_fetched_at < m.Match.kickoff_utc + timedelta(hours=2)),
+                             or_(m.Match.details_fetched_at.is_(None), m.Match.details_fetched_at < m.Match.kickoff_utc + m.DETALLE_DEFINITIVO),
                              orden=m.Match.kickoff_utc.desc(), tope=limite),
             "lineups": buscar(COMPLETAS, m.Match.status == "scheduled", m.Match.kickoff_utc >= ahora, m.Match.kickoff_utc <= ahora + ALINEACIONES,
                               or_(m.Match.lineup_status.is_(None), m.Match.lineup_status != "confirmed")),

@@ -42,7 +42,7 @@ def _siguiente(hecho: dict) -> bool:
         seguir = True
         try:
             servicios.llamar(servicios.NUCLEO, "POST", "/interno/carga/lotes",
-                             json={"id": str(lote.id), "tipo": lote.tipo, "contenido": lote.contenido})
+                             json={"id": str(lote.id), "tipo": lote.tipo, "contenido": lote.contenido, "creado_en": lote.creado_en.isoformat()})
             lote.estado, lote.entregado_en, lote.error = "entregado", fechas.ahora(), None
             hecho["entregados"] += 1
         except ErrorApi as e:

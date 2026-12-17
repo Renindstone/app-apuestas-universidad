@@ -433,9 +433,12 @@ def reconcile(s: Session, match: m.Match) -> None:
 # --------------------------------------------------------------------------- detalles del partido
 
 
-def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool = False, source: str = "fotmob") -> None:
+def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool = False, source: str = "fotmob",
+                  fetched_at: datetime | None = None) -> None:
     """`stats_only` (Europa League y Conference): resultado, árbitro y estadísticas de equipo, sin alineaciones, bajas
-    ni jugadores. Sus onces rotados cambiarían el once típico de los equipos de liga y sus jugadores no se usan."""
+    ni jugadores. Sus onces rotados cambiarían el once típico de los equipos de liga y sus jugadores no se usan.
+    `fetched_at`: cuándo se descargó, que puede ser días antes si el núcleo estaba apagado."""
+    fetched_at = fetched_at or datetime.now(UTC)
     home = source_team(s, det.home_id, match.home_team.name, source=source)
     away = source_team(s, det.away_id, match.away_team.name, source=source)
     team_by_fid = {det.home_id: home, det.away_id: away}
@@ -488,7 +491,7 @@ def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool =
     if not det.finished and not stats_only:
         for team in (home, away):
             reported = [u for u in det.unavailable if team_by_fid.get(u.team_id) is team]
-            update_availability(s, team, reported, seen_on, national, source)
+            update_availability(s, team, reported, seen_on, national, source, fetched_at)
 
     # Estadísticas de equipo
     for fid, stats in det.team_stats.items():
@@ -515,7 +518,9 @@ def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool =
                        for k, v in row.items() if k not in ("team_id", "name") and v is not None},
                 )
             )
-    match.details_fetched_at = datetime.now(UTC)
+    if not det.finished:  # aunque la fuente tarde en darlo por terminado, la previa nunca vale como detalle definitivo
+        fetched_at = min(fetched_at, det.kickoff_utc + m.DETALLE_DEFINITIVO - timedelta(minutes=1))
+    match.details_fetched_at = fetched_at
     s.flush()
     reconcile(s, match)
 
@@ -536,11 +541,11 @@ def expire_stale(s: Session) -> None:
 
 
 def update_availability(s: Session, team: m.Team, reported: Iterable, seen_on: date, national: bool = False,
-                        source: str = "fotmob") -> None:
+                        source: str = "fotmob", seen_at: datetime | None = None) -> None:
     """Marca como activas las bajas informadas y desactiva las que ya no aparecen (de esa fuente).
 
     `national`: el equipo es una selección; el jugador no cambia de club por ser baja con ella."""
-    now = datetime.now(UTC)
+    seen_at = seen_at or datetime.now(UTC)
     current = {
         a.player_id: a
         for a in s.scalars(
@@ -559,7 +564,7 @@ def update_availability(s: Session, team: m.Team, reported: Iterable, seen_on: d
             row = m.Availability(player_id=player.id, team_id=team.id, kind=u.kind, source=source)
             s.add(row)
         row.kind, row.reason, row.expected_return = u.kind, u.reason, u.expected_return
-        row.active, row.last_seen_at = True, now
+        row.active, row.last_seen_at = True, seen_at
     for pid, row in current.items():
         if pid not in seen:
             row.active = False

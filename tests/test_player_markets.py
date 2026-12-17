@@ -1,5 +1,6 @@
 """Goles y asistencias de jugadores: probabilidad sola, junto con el marcador (Bet Builder) y liquidación."""
 
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,6 +11,7 @@ from apuestas.services import combos
 from apuestas.services.match_model import MatchModel, PlayerProjection
 
 KANE, MUSIALA, SAKA = 9, 42, 7
+KICKOFF = datetime(2026, 12, 1, 20, tzinfo=UTC)
 
 
 def model() -> MatchModel:
@@ -108,7 +110,7 @@ class FakeSession:
 
 
 def finished():
-    return SimpleNamespace(status="finished", home_goals=2, away_goals=1, details_fetched_at=True, id=1)
+    return SimpleNamespace(status="finished", home_goals=2, away_goals=1, kickoff_utc=KICKOFF, details_fetched_at=KICKOFF + timedelta(hours=4), id=1)
 
 
 @pytest.mark.parametrize(("goals", "assists", "market", "sel", "line", "expected"), [
@@ -123,6 +125,14 @@ def finished():
 def test_settle_goal_and_assist_markets(goals, assists, market, sel, line, expected):
     row = SimpleNamespace(goals=goals, assists=assists, yellow_cards=0, red_cards=0)
     assert settle(FakeSession(row), finished(), market, sel, line, player_id=KANE) == expected
+
+
+def test_no_se_anula_por_no_jugar_hasta_tener_el_detalle_del_partido_acabado():
+    """El marcador llega antes que las estadísticas: con solo la alineación probable no se sabe si jugó."""
+    mt = finished()
+    assert settle(FakeSession(None), mt, "player_goal", "yes", None, player_id=KANE) == "void"
+    mt.details_fetched_at = KICKOFF - timedelta(days=1)
+    assert settle(FakeSession(None), mt, "player_goal", "yes", None, player_id=KANE) is None
 
 
 def test_suplente_condicionado_a_que_juegue():

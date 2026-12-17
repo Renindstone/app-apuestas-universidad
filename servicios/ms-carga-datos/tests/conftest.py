@@ -67,7 +67,7 @@ class Nucleo:
 
     def __init__(self):
         self.caido, self.recibidos, self.rechaza, self.corta, self.pedidas = False, [], set(), 0, []
-        self.pendientes = {"seasons": [2026], "upcoming": [], "played": [], "lineups": []}
+        self.pendientes = {"seasons": {"fdco": [2026], "bsd": [2026]}, "upcoming": [], "played": [], "lineups": []}
 
     def llamar(self, servicio, metodo, ruta, *, idioma=None, **datos):
         self.pedidas.append((metodo, ruta, datos.get("params")))

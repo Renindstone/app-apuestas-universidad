@@ -29,7 +29,7 @@ def pasos(monkeypatch, nucleo, reloj):
 
     for nombre in ("calendarios", "resultados", "cuotas", "detalles"):
         monkeypatch.setattr(descargas, nombre, paso(nombre))
-    nucleo.pendientes |= {"seasons": [2025, 2026], "upcoming": ["proximo"], "played": ["jugado"]}
+    nucleo.pendientes |= {"seasons": {"fdco": [2025, 2026], "bsd": [2024, 2026]}, "upcoming": ["proximo"], "played": ["jugado"]}
     return hechos
 
 
@@ -47,7 +47,7 @@ def test_sincroniza_todo_en_orden_y_entrena(api, pasos, nucleo):
     assert r.status_code == 202 and r.json()["total_steps"] == 6
     final = esperar(api)
     assert (final["error"], final["done_steps"], final["step"]) == (None, 6, None) and final["finished_at"] and final["next_allowed_at"]
-    assert list(pasos) == [("calendarios", [2025, 2026]), ("resultados", [2025, 2026]), ("detalles", ["jugado"], None), ("detalles", ["proximo"], 0), ("cuotas",)]
+    assert list(pasos) == [("calendarios", [2024, 2026]), ("resultados", [2025, 2026]), ("detalles", ["jugado"], None), ("detalles", ["proximo"], 0), ("cuotas",)]
     assert [p[1] for p in nucleo.pedidas if p[0] == "POST"] == ["/interno/carga/entrenamiento"]
 
 
@@ -102,10 +102,57 @@ def test_si_el_nucleo_cae_lo_dice_y_los_lotes_quedan(api, pasos, nucleo, monkeyp
     esperar(api)
 
 
-def test_con_el_nucleo_apagado_desde_el_principio_se_baja_lo_que_se_puede(api, pasos, nucleo):
+def guardar_lote(*_) -> int:
+    with Sesion.begin() as s:
+        e = Ejecucion(fuente="fdco", tarea="x", estado="ok", filas=1)
+        s.add(e)
+        s.flush()
+        s.add(Lote(ejecucion_id=e.id, tipo="resultados", contenido={}))
+    return 1
+
+
+def cuantos(modelo) -> int:
+    with Sesion() as s:
+        return len(s.scalars(select(modelo)).all())
+
+
+def test_con_el_nucleo_apagado_se_baja_una_vez_lo_que_no_depende_de_el(api, pasos, nucleo, monkeypatch):
+    for nombre in ("calendarios", "resultados", "cuotas"):
+        monkeypatch.setattr(descargas, nombre, guardar_lote)
     nucleo.caido = True
+    for _ in range(3):  # cada 15 minutos se vuelve a probar, pero los lotes no se amontonan
+        assert api.post("/sincronizaciones", headers=ADMIN).status_code == 202
+        assert "núcleo" in esperar(api)["error"]
+        assert cuantos(Lote) == 3
+    nucleo.caido = False
     api.post("/sincronizaciones", headers=ADMIN)
-    assert esperar(api)["error"] and ("resultados", [2026]) in pasos
+    assert esperar(api)["error"] is None and len(nucleo.recibidos) == 6
+
+
+def test_si_el_nucleo_despierta_a_mitad_se_le_vuelve_a_preguntar(api, pasos, nucleo, monkeypatch):
+    """Arrancan a la vez y el núcleo tarda: «solo la temporada actual» era para salir del paso, no para toda la vuelta."""
+    nucleo.caido = True
+    monkeypatch.setattr(descargas, "calendarios", lambda anos: pasos.append(("calendarios", anos)) or setattr(nucleo, "caido", False))
+    api.post("/sincronizaciones", headers=ADMIN)
+    final = esperar(api)
+    assert list(pasos)[:2] == [("calendarios", [2026]), ("resultados", [2025, 2026])]
+    assert "núcleo" in final["error"]  # faltan calendarios: no se da por hecha
+
+
+@pytest.mark.parametrize("filas, bien", [(0, False), (39, True)])
+def test_si_ninguna_fuente_da_nada_lo_dice_y_se_puede_repetir(api, pasos, monkeypatch, filas, bien):
+    def falla(*_):
+        with Sesion.begin() as s:
+            s.add(Ejecucion(fuente="bsd", tarea="x", estado="error", error="no responde", filas=filas))
+
+    for nombre in ("calendarios", "resultados", "cuotas", "detalles"):
+        monkeypatch.setattr(descargas, nombre, falla)
+    api.post("/sincronizaciones", headers=ADMIN)
+    final = esperar(api)
+    assert (final["error"] is None) == bien and (final["next_allowed_at"] is not None) == bien
+    if not bien:
+        assert "fuente" in final["error"] and final["done_steps"] < final["total_steps"]
+        assert "source" in api.get("/sincronizaciones/actual", headers=ADMIN | {"Accept-Language": "en"}).json()["error"]
 
 
 def test_si_se_reinicia_a_mitad_se_ve_interrumpida_y_se_puede_repetir(api, pasos):
@@ -220,7 +267,7 @@ def test_si_otro_esta_entregando_se_le_espera_y_no_se_culpa_al_nucleo(api, pasos
 
     def baja(*_):
         with Sesion.begin() as s:
-            e = Ejecucion(fuente="bsd", tarea="x")
+            e = Ejecucion(fuente="bsd", tarea="x", estado="ok")
             s.add(e)
             s.flush()
             s.add(Lote(ejecucion_id=e.id, tipo="calendario", contenido={}))

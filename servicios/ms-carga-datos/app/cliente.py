@@ -137,6 +137,10 @@ def json(url: str, *, params: dict | None = None, headers: dict | None = None, c
     try:
         return _json.loads(contenido)
     except ValueError as e:
-        # Una página de mantenimiento no puede quedarse guardada: con caduca=None sería para siempre
-        _archivo(url, params).unlink(missing_ok=True)
-        raise FuenteCaida(f"{urlparse(url).netloc} no devolvió datos (¿está en mantenimiento?)") from e
+        raise sin_datos(url, params) from e
+
+
+def sin_datos(url: str, params: dict | None = None) -> FuenteCaida:
+    """Una página de mantenimiento no puede quedarse guardada: con caduca=None sería para siempre."""
+    _archivo(url, params).unlink(missing_ok=True)
+    return FuenteCaida(f"{urlparse(url).netloc} no devolvió datos (¿está en mantenimiento?)")

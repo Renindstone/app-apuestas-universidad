@@ -20,6 +20,7 @@ PUNTOS_ALINEACION, CADA_MIN = (70, 50, 35, 20, 10), 5
 TRAS_EL_PARTIDO = timedelta(hours=12)
 # Las que se recuperan si la PC estaba apagada a su hora, en este orden: hora, minuto y hasta cuándo vale la pena
 DIARIAS = {"resultados": (5, 30, timedelta(hours=20)), "previa": (8, 30, timedelta(hours=24))}
+POR_REPETIR = {"ocupado": "hay otra descarga en marcha", "nucleo": "el núcleo no responde", "fuentes": "ninguna fuente responde"}
 _horario: BackgroundScheduler | None = None
 
 
@@ -54,14 +55,14 @@ def volver_a_probar() -> None:
 
 
 def _diaria(nombre: str, dias: int, *, resultados: bool, cuotas: bool) -> bool:
-    """Si no hay internet o el núcleo está apagado, no se da por hecha y se vuelve a probar en 15 minutos."""
+    """Si no hay internet, ninguna fuente responde o el núcleo está apagado, no se da por hecha: se repite en 15 minutos."""
     if not hay_internet():
         log.warning("Tarea %s: sin internet; se vuelve a probar en 15 minutos", nombre)
         volver_a_probar()
         return False
     fallo = sincronizacion.correr("diaria", sincronizacion.plan(dias, resultados=resultados, cuotas=cuotas))
-    if fallo == "ocupado" or fallo == "nucleo":
-        log.warning("Tarea %s: %s; se vuelve a probar en 15 minutos", nombre, "hay otra descarga en marcha" if fallo == "ocupado" else "el núcleo no responde")
+    if fallo in POR_REPETIR:
+        log.warning("Tarea %s: %s; se vuelve a probar en 15 minutos", nombre, POR_REPETIR[fallo])
         volver_a_probar()
         return False
     if fallo is None:
@@ -123,13 +124,17 @@ def toca_alineacion(minutos: float) -> bool:
     return any(p - CADA_MIN / 2 < minutos <= p + CADA_MIN / 2 for p in PUNTOS_ALINEACION)
 
 
+def _falta_en_el_nucleo(que: str) -> list[dict]:
+    return (sincronizacion.pendientes(1) or {que: []})[que]
+
+
 def _falta(partido: dict) -> timedelta:
     return datetime.fromisoformat(partido["kickoff_utc"]) - fechas.ahora()
 
 
 @segura
 def alineaciones() -> None:
-    tocan = [p for p in sincronizacion.pendientes(1)["lineups"] if toca_alineacion(_falta(p).total_seconds() / 60)]
+    tocan = [p for p in _falta_en_el_nucleo("lineups") if toca_alineacion(_falta(p).total_seconds() / 60)]
     if tocan:
         _si_esta_libre(lambda: descargas.detalles(tocan, 0))
 
@@ -137,7 +142,7 @@ def alineaciones() -> None:
 @segura
 def tras_el_partido() -> None:
     """El resultado poco después de cada partido, sin esperar a mañana: ms-apuestas liquida con él."""
-    recientes = [p for p in sincronizacion.pendientes(1)["played"] if -_falta(p) <= TRAS_EL_PARTIDO]
+    recientes = [p for p in _falta_en_el_nucleo("played") if -_falta(p) <= TRAS_EL_PARTIDO]
     if recientes:
         _si_esta_libre(lambda: descargas.detalles(recientes, None))
 

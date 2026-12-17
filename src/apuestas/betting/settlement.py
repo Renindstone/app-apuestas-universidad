@@ -55,7 +55,8 @@ def settle(s: Session, match: m.Match, market: str, selection: str, line: float 
             m.PlayerMatchStats.match_id == match.id, m.PlayerMatchStats.player_id == player_id))
         if pms is None:
             # No jugó: las casas suelen anular (void) las props de jugadores que no participan
-            return "void" if match.details_fetched_at else None
+            visto = match.details_fetched_at
+            return "void" if visto and visto >= match.kickoff_utc + m.DETALLE_DEFINITIVO else None
         value = sum(getattr(pms, col) or 0 for col in PLAYER_COLUMNS[market])
         if market == "player_card":
             hit = value > 0 or (pms.red_cards or 0) > 0

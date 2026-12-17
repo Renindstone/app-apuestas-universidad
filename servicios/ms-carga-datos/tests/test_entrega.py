@@ -100,3 +100,9 @@ def test_un_500_del_nucleo_no_se_confunde_con_que_este_apagado(red, monkeypatch)
     with pytest.raises(ErrorApi) as e:
         servicios.llamar("NUCLEO", "POST", "/interno/carga/lotes", json={})
     assert (e.value.estado, e.value.codigo) == (502, "ERROR_DEL_SERVICIO")
+
+
+def test_cada_lote_dice_cuando_se_descargo(nucleo, reloj):
+    guardar("detalle")
+    entrega.entregar()
+    assert nucleo.recibidos[0]["creado_en"] == lotes()[0].creado_en.isoformat()

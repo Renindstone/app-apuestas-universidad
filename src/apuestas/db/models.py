@@ -9,7 +9,7 @@ Convenciones:
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import (
@@ -121,6 +121,10 @@ class EntityAlias(Base):
 
 
 # --------------------------------------------------------------------------- partidos
+
+
+# Un detalle descargado antes de esto, contando desde el inicio, es la previa: aún no trae lo que pasó en el partido
+DETALLE_DEFINITIVO = timedelta(hours=2)
 
 
 class Match(Base, TimestampMixin):

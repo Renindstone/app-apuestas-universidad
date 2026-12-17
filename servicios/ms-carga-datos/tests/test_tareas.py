@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from app import candados, descargas, sincronizacion, tareas
 from app.config import LIMA
+from app.modelos import Ejecucion, Sesion
 
 
 def lima(dia, hora, minuto=0) -> datetime:
@@ -65,6 +66,20 @@ def test_sin_internet_la_tarea_no_se_da_por_hecha(hechas, reloj):
 def test_con_el_nucleo_apagado_tampoco_se_da_por_hecha(hechas, reloj, nucleo):
     reloj.hora = lima(16, 7)
     nucleo.caido = True
+    tareas.resultados()
+    assert tareas.pendientes(reloj.hora)[0] == "resultados" and hechas.repetir == 1
+
+
+def test_si_las_fuentes_no_responden_tampoco_se_da_por_hecha(hechas, reloj, nucleo, monkeypatch):
+    """Hay internet, pero ningún sitio contesta."""
+    reloj.hora = lima(16, 7)
+
+    def falla(*_):
+        with Sesion.begin() as s:
+            s.add(Ejecucion(fuente="fdco", tarea="x", estado="error", error="no responde"))
+
+    for nombre in ("calendarios", "resultados", "detalles"):
+        monkeypatch.setattr(descargas, nombre, falla)
     tareas.resultados()
     assert tareas.pendientes(reloj.hora)[0] == "resultados" and hechas.repetir == 1
 

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import BackgroundTasks
-from test_lotes import AHORA, calendario, detalle, enviar, fila, interno, partido, resultados, s  # noqa: F401
+from test_lotes import AHORA, JUGADO, calendario, detalle, enviar, fila, interno, partido, resultados, s  # noqa: F401
 
 from apuestas.api import interno_carga
 from apuestas.core.competitions import COMPETITIONS, season_start_year
@@ -42,6 +42,19 @@ def test_con_detalle_ya_no_esta_pendiente(interno, s):  # noqa: F811
     assert pendientes(interno)["played"] == []
 
 
+def test_un_detalle_de_antes_de_acabar_no_es_el_definitivo(interno, s):  # noqa: F811
+    """La alineación probable se entregó al día siguiente, o BSD tardó en dar el partido por terminado."""
+    enviar(interno, calendario(partido()))
+    (p,) = pendientes(interno)["played"]
+    previa = detalle(p["match_id"], jugado=False)
+    previa["contenido"]["detail"]["kickoff_utc"] = partido()["kickoff_utc"]
+    mt, definitivo = s.get(m.Match, p["match_id"]), JUGADO + m.DETALLE_DEFINITIVO  # la regla de `pendientes`; SQLite no suma horas a fechas
+    for cuerpo, vale in ((previa, False), (detalle(p["match_id"]), True)):
+        enviar(interno, cuerpo)
+        s.expire_all()
+        assert (mt.details_fetched_at.replace(tzinfo=UTC) >= definitivo) == vale
+
+
 def test_con_la_alineacion_confirmada_no_se_vuelve_a_buscar(interno, s):  # noqa: F811
     enviar(interno, calendario(partido(1, AHORA + timedelta(minutes=50), "scheduled")))
     mt = s.query(m.Match).one()
@@ -70,15 +83,23 @@ def test_known_lleva_el_resultado_que_ya_se_sabe(interno, s):  # noqa: F811
 
 
 def test_con_el_nucleo_vacio_pide_cuatro_temporadas(interno, s):  # noqa: F811
-    assert pendientes(interno)["seasons"] == list(range(ACTUAL - 3, ACTUAL + 1))
+    todas = list(range(ACTUAL - 3, ACTUAL + 1))
+    assert pendientes(interno)["seasons"] == {"fdco": todas, "bsd": todas}
     ligas = [c.code for c in COMPETITIONS.values() if c.fd_code or c.fd_extra]
     for liga in ligas:
         # Si la primera carga se corta a la mitad, las ligas que faltan no pueden quedarse sin historial
-        assert len(pendientes(interno)["seasons"]) == 4, liga
+        assert pendientes(interno)["seasons"]["fdco"] == todas, liga
         cuerpo = resultados(fila(f"Local {liga}", f"Visita {liga}"), liga=liga)
         cuerpo["contenido"]["seasons"] = {str(ACTUAL - 1): cuerpo["contenido"]["seasons"]["2026"]}
         enviar(interno, cuerpo)
-    assert pendientes(interno)["seasons"] == [ACTUAL]
+    # Las copas y las selecciones solo están en BSD: si falló, o la clave se puso después, aún faltan
+    copas = [c.code for c in COMPETITIONS.values() if not (c.fd_code or c.fd_extra)]
+    for i, copa in enumerate(copas, 1):
+        assert pendientes(interno)["seasons"] == {"fdco": [ACTUAL], "bsd": todas}, copa
+        cuerpo = calendario(partido(i, local=(i * 10, f"Local {copa}"), visitante=(i * 10 + 1, f"Visita {copa}")), liga=copa)
+        cuerpo["contenido"]["seasons"] = {str(ACTUAL - 1): cuerpo["contenido"]["seasons"]["2026"]}
+        enviar(interno, cuerpo)
+    assert pendientes(interno)["seasons"] == {"fdco": [ACTUAL], "bsd": [ACTUAL]}
 
 
 @pytest.mark.parametrize("p", [{"dias": 0}, {"dias": 15}, {"limite": -1}, {"limite": 201}])

@@ -31,6 +31,8 @@ PASOS = {
 FALLOS = {  # en la base se guarda la clave y, detrás de «:», el dato
     "nucleo": {"es": "El núcleo no respondió y quedó a medias. Lo descargado se entrega solo cuando vuelva. Repítela para terminar.",
                "en": "The core did not respond and it stopped halfway. What was downloaded is delivered on its own when it is back. Run it again to finish."},
+    "fuentes": {"es": "Ninguna fuente respondió: no se ha bajado nada nuevo. Repítela en un rato.",
+                "en": "No source responded: nothing new was downloaded. Run it again in a while."},
     "interrumpida": {"es": "Se interrumpió al reiniciarse el servicio. Puedes repetirla.", "en": "It was interrupted when the service restarted. You can run it again."},
     "paso": {"es": "Falló en «{x}». El motivo está en el registro del servicio.", "en": "It failed at “{x}”. The reason is in the service log."},
 }
@@ -44,12 +46,12 @@ class NucleoApagado(RuntimeError):
 # --------------------------------------------------------------------------- los pasos
 
 
-def pendientes(dias: int) -> dict:
-    """Lo que el núcleo dice que falta. Si no contesta, se baja al menos la temporada actual: esos lotes esperan."""
+def pendientes(dias: int) -> dict | None:
+    """Lo que el núcleo dice que falta, o None si no contesta."""
     try:
         return servicios.llamar(servicios.NUCLEO, "GET", "/interno/carga/pendientes", params={"dias": dias, "limite": RECIENTES})
     except ErrorApi:
-        return {"seasons": [fechas.temporada_actual()], "upcoming": [], "played": [], "lineups": []}
+        return None
 
 
 def entregar() -> None:
@@ -68,33 +70,42 @@ def entrenar() -> None:
 
 def plan(dias: int, *, resultados: bool, cuotas: bool) -> Plan:
     """Cada paso entrega lo suyo antes del siguiente: lo que falta de un partido depende de que el partido ya esté."""
-    def con_entrega(bajar: Callable[[], object]) -> Callable[[], None]:
-        def paso() -> None:
-            bajar()
+    temporadas: dict[str, list[int]] = {}  # de cada fuente. Se apuntan una vez: tras el primer paso, el núcleo ya no está vacío
+
+    def paso(bajar: Callable[[dict, dict], object]) -> Callable[[], None]:
+        def dar() -> None:
+            falta = pendientes(dias)
+            if falta and not temporadas:
+                temporadas.update(falta["seasons"])
+            actual = [fechas.temporada_actual()]
+            bajar(falta or {"upcoming": [], "played": []}, temporadas or {"fdco": actual, "bsd": actual})
             entregar()
-        return paso
+            if falta is None:  # ha vuelto, pero solo se bajó lo que no dependía de él
+                raise NucleoApagado
+        return dar
 
-    def con_temporadas(bajar: Callable[[list[int]], object]) -> Callable[[], None]:
-        return con_entrega(lambda: bajar(temporadas()))
-
-    sabidas: list[list[int]] = []
-
-    def temporadas() -> list[int]:  # se pregunta una vez: tras el primer paso, el núcleo ya no está vacío
-        if not sabidas:
-            sabidas.append(pendientes(dias)["seasons"])
-        return sabidas[0]
-
-    proximos = ("proximos", con_entrega(lambda: descargas.detalles(pendientes(dias)["upcoming"], 0)))
     pasos: Plan = []
     if resultados:
-        pasos += [("calendario", con_temporadas(descargas.calendarios)), ("resultados", con_temporadas(descargas.resultados)),
-                  ("jugados", con_entrega(lambda: descargas.detalles(pendientes(dias)["played"], None)))]
-    pasos.append(proximos)
+        pasos += [("calendario", paso(lambda _, t: descargas.calendarios(t["bsd"]))), ("resultados", paso(lambda _, t: descargas.resultados(t["fdco"]))),
+                  ("jugados", paso(lambda falta, _: descargas.detalles(falta["played"], None)))]
+    pasos.append(("proximos", paso(lambda falta, _: descargas.detalles(falta["upcoming"], 0))))
     if cuotas:
-        pasos.append(("cuotas", con_entrega(lambda: descargas.cuotas())))
+        pasos.append(("cuotas", paso(lambda *_: descargas.cuotas())))
     if resultados:
         pasos.append(("entrenar", entrenar))
     return pasos
+
+
+def _ultima_ejecucion() -> int:
+    with Sesion() as s:
+        return s.scalar(select(func.max(Ejecucion.id))) or 0
+
+
+def _nada_bajo(desde: int) -> bool:
+    """Se intentó descargar y ninguna fuente dio nada."""
+    with Sesion() as s:
+        intentos = s.execute(select(Ejecucion.estado, Ejecucion.filas).where(Ejecucion.id > desde)).all()
+    return bool(intentos) and not any(estado == "ok" or filas for estado, filas in intentos)
 
 
 # --------------------------------------------------------------------------- correr
@@ -114,18 +125,21 @@ def correr(origen: str, pasos: Plan, aviso: queue.Queue | None = None) -> str | 
             s.add(esta)
         if aviso:
             aviso.put(True)
-        fallo = None
+        fallo, antes = None, _ultima_ejecucion()
+        if entrega.entregar(ESPERA_ENTREGA_S)["pendientes"]:
+            fallo, pasos = "nucleo", []  # lo de la vez anterior aún espera: bajarlo otra vez solo amontonaría lotes
         for i, (clave, hacer) in enumerate(pasos):
             _apuntar(esta.id, paso=clave, hechos=i)
             try:
                 hacer()
             except NucleoApagado:
-                fallo = "nucleo"
+                fallo = "nucleo"  # se sigue: lo que no depende del núcleo se baja y espera
             except Exception:  # noqa: BLE001 - se enseña en el panel en vez de dejarla a medias
                 log.exception("Sincronización: falló en «%s»", clave)
                 fallo = f"paso:{clave}"
-            if fallo:
                 break
+        if not fallo and _nada_bajo(antes):
+            fallo = "fuentes"
         _apuntar(esta.id, paso=None, fin=fechas.ahora(), error=fallo, **({} if fallo else {"hechos": len(pasos)}))
         return fallo
 

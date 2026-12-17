@@ -11,7 +11,8 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,7 @@ class Lote(BaseModel):
     id: UUID
     tipo: Literal["calendario", "resultados", "cuotas", "detalle"]
     contenido: dict[str, Any]
+    creado_en: AwareDatetime | None = None  # cuándo se descargó: pudo esperar días a que el núcleo volviera
 
 
 class Calendario(BaseModel):
@@ -56,7 +58,8 @@ def aplicar(s: Session, lote: Lote) -> int | None:
             s.add(m.ReceivedBatch(id=lote.id, tipo=lote.tipo))
     except IntegrityError:
         return None
-    return _GUARDAR[lote.tipo](s, lote.contenido)
+    ahora = datetime.now(UTC)
+    return _GUARDAR[lote.tipo](s, lote.contenido, min(lote.creado_en or ahora, ahora))
 
 
 def _competicion(s: Session, code: str) -> m.Competition:
@@ -83,7 +86,7 @@ def guardar_calendario(s: Session, code: str, temporadas: dict[int, list[FMMatch
     return sum(map(len, temporadas.values()))
 
 
-def _calendario(s: Session, contenido: dict) -> int:
+def _calendario(s: Session, contenido: dict, _bajado: datetime) -> int:
     c = Calendario.model_validate(contenido)
     _competicion(s, c.competition)
     if not COMPETITIONS[c.competition].national:
@@ -133,12 +136,12 @@ def guardar_resultados(s: Session, code: str, temporadas: dict[int, list[FDRow]]
     return sum(map(len, temporadas.values()))
 
 
-def _resultados(s: Session, contenido: dict) -> int:
+def _resultados(s: Session, contenido: dict, _bajado: datetime) -> int:
     r = Resultados.model_validate(contenido)
     return guardar_resultados(s, r.competition, r.seasons)
 
 
-def guardar_cuotas(s: Session, filas: list[FDRow]) -> int:
+def guardar_cuotas(s: Session, filas: list[FDRow], bajado: datetime) -> int:
     """Próximos partidos con sus cuotas. Los que no existen se crean."""
     por_division = {c.fd_code: c for c in FULL if c.fd_code}
     comps = store.ensure_competitions(s)
@@ -161,22 +164,25 @@ def guardar_cuotas(s: Session, filas: list[FDRow]) -> int:
         vigentes = [o for o in r.odds if o.kind == "opening"]
         for o in vigentes:
             o.kind = "live"
-        n += store.store_odds(s, match, vigentes, "fdco_fixtures")
+        n += store.store_odds(s, match, vigentes, "fdco_fixtures", bajado)
     return n
 
 
 # --------------------------------------------------------------------------- detalle de un partido (BSD)
 
 
-def _detalle(s: Session, contenido: dict) -> int:
+def _detalle(s: Session, contenido: dict, bajado: datetime) -> int:
     d = Detalle.model_validate(contenido)
     match = current_match(s, d.match_id)
+    if match is None or match.bsd_id != d.detail.id:
+        # Si se cargó otra copia mientras el lote esperaba, ese número puede ser ya de otro partido. El de BSD no cambia
+        match = s.scalar(select(m.Match).where(m.Match.bsd_id == d.detail.id))
     if match is None:
         raise ValueError(f"No existe el partido {d.match_id}")
-    store.apply_details(s, match, d.detail, d.stats_only, "bsd")
+    store.apply_details(s, match, d.detail, d.stats_only, "bsd", bajado)
     return 1
 
 
-_GUARDAR: dict[str, Callable[[Session, dict], int]] = {
-    "calendario": _calendario, "resultados": _resultados, "cuotas": lambda s, c: guardar_cuotas(s, Cuotas.model_validate(c).rows),
+_GUARDAR: dict[str, Callable[[Session, dict, datetime], int]] = {
+    "calendario": _calendario, "resultados": _resultados, "cuotas": lambda s, c, bajado: guardar_cuotas(s, Cuotas.model_validate(c).rows, bajado),
     "detalle": _detalle}

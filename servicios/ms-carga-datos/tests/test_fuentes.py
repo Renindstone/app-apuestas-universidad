@@ -6,7 +6,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from app import bsd, datos, football_data
+from app import bsd, cliente, datos, football_data
 from app.competiciones import COMPETICIONES
 from app.datos import FMMatch
 
@@ -173,3 +173,13 @@ def test_las_competiciones_son_las_del_nucleo():
     anos = range(2022, 2030)
     suyas = {c.code: (c.fd_code, c.fd_extra, c.bsd_id, c.calendar_year, [ano_bsd(c, a) for a in anos]) for c in nucleo.COMPETITIONS.values()}
     assert {c.codigo: (c.fd, c.fd_extra, c.bsd, c.por_ano, [c.ano_bsd(a) for a in anos]) for c in COMPETICIONES} == suyas
+
+
+@pytest.mark.parametrize("contenido", [b"<html>Volvemos pronto</html>", b""])
+def test_una_pagina_de_mantenimiento_no_pasa_por_una_temporada_vacia(red, contenido):
+    """Guardada para siempre, dejaría a esa liga sin historial."""
+    red.contesta = staticmethod(lambda r: httpx.Response(200, content=contenido))
+    with pytest.raises(cliente.FuenteCaida, match="mantenimiento"):
+        football_data.temporada("E0", 2024, actual=False)
+    red.contesta = staticmethod(lambda r: httpx.Response(200, content=b"Div,Date,Time,HomeTeam,AwayTeam\nE0,21/08/2024,20:00,Arsenal,Chelsea\n"))
+    assert len(football_data.temporada("E0", 2024, actual=False)) == 1
