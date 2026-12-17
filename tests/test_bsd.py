@@ -12,7 +12,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from apuestas.core import names
 from apuestas.core.competitions import COMPETITIONS, season_start_year
 from apuestas.db import models as m
-from apuestas.ingest import bsd, pipeline, store
+from apuestas.ingest import bsd, datos, pipeline, store
 from apuestas.ingest.http import SourceBlocked
 from apuestas.services import queries
 
@@ -189,7 +189,7 @@ def test_a_failure_is_recorded_and_football_data_goes_on(s, api, monkeypatch):
     assert pipeline.sync_leagues([YEAR], codes=["EPL"]) == 0
     run = s.scalar(select(m.IngestionRun))
     assert (run.source, run.status) == ("bsd", "error")
-    row = pipeline.football_data.FDRow("E0", PAST, "Man United", "Chelsea", None, home_goals=1, away_goals=1)
+    row = datos.FDRow("E0", PAST, "Man United", "Chelsea", None, home_goals=1, away_goals=1)
     monkeypatch.setattr(pipeline.football_data, "season_rows", lambda *a, **k: [row])
     assert pipeline.sync_football_data([YEAR], codes=["EPL"]) == 1
     assert s.scalar(select(m.Match.status)) == "finished"
@@ -316,7 +316,7 @@ def test_players_without_id_are_left_out_instead_of_merged(s, api):
     assert s.scalar(select(m.EntityAlias.id).where(m.EntityAlias.source_key == "None")) is None
     api["/events/1/"] = _event()
     det = bsd.match_details(1)
-    assert None not in [u.fotmob_id for u in det.unavailable] and None not in det.player_stats
+    assert None not in [u.id for u in det.unavailable] and None not in det.player_stats
 
 
 def test_a_match_that_fails_does_not_stop_the_history(s, api):

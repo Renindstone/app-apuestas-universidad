@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import csv
 import io
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from apuestas.core.competitions import fd_season_code
+from apuestas.ingest.datos import FDOdds, FDRow
 from apuestas.ingest.http import client
 
 BASE = "https://www.football-data.co.uk"
@@ -26,36 +26,10 @@ BOOKS = {"B365": "bet365", "BFE": "betfair_ex", "PS": "pinnacle", "Avg": "avg", 
 OU_PREFIX = {"B365": "bet365", "BFE": "betfair_ex", "P": "pinnacle", "Avg": "avg", "Max": "max"}
 
 
-@dataclass
-class FDOdds:
-    bookmaker: str
-    market: str  # 1x2 | ou_goals | ah
-    selection: str
-    line: float | None
-    price: float
-    kind: str  # opening | closing
-
-
 # Formato de las ligas extra -> nombres de columna del formato principal
 EXTRA_COLUMNS = {"Home": "HomeTeam", "Away": "AwayTeam", "HG": "FTHG", "AG": "FTAG"}
 # Un mismo club con dos grafías en el mismo archivo (cambian de una temporada a otra)
 RENAMES = {"Ham-Kam": "HamKam", "Din. Bucuresti": "Dinamo Bucuresti", "Gornik Z.": "Gornik Zabrze"}
-
-
-@dataclass
-class FDRow:
-    div: str
-    kickoff_utc: datetime
-    home: str
-    away: str
-    referee: str | None
-    season: int | None = None  # año de inicio (solo en las ligas extra; "2025/2026" -> 2025, "2025" -> 2025)
-    home_goals: int | None = None
-    away_goals: int | None = None
-    home_goals_ht: int | None = None
-    away_goals_ht: int | None = None
-    stats: dict[str, dict[str, float]] = field(default_factory=dict)  # "home"/"away" -> stat -> value
-    odds: list[FDOdds] = field(default_factory=list)
 
 
 def _f(row: dict, key: str) -> float | None:

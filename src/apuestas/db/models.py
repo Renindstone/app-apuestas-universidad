@@ -10,6 +10,7 @@ Convenciones:
 from __future__ import annotations
 
 from datetime import date, datetime
+from uuid import UUID
 
 from sqlalchemy import (
     JSON,
@@ -24,6 +25,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -344,6 +346,15 @@ class SeasonSummary(Base):
     entity_type: Mapped[str] = mapped_column(String(8))  # team | player | referee
     entity_id: Mapped[int] = mapped_column(Integer)
     metrics: Mapped[dict] = mapped_column(JSONType)
+
+
+class ReceivedBatch(Base):
+    """Lote de ms-carga-datos que ya se guardó: si llega otra vez, no se repite (ingest/lotes.py)."""
+
+    __tablename__ = "lote_recibido"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    tipo: Mapped[str] = mapped_column(String(12))
+    recibido_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class IngestionRun(Base):

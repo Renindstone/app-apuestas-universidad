@@ -2,7 +2,7 @@
 
 > **Para agentes:** usa `superpowers:executing-plans` (o `superpowers:subagent-driven-development`) para seguirlo tarea por tarea. Las casillas marcan el avance.
 
-**Estado:** escrito, a la espera del visto bueno del dueño. No se programa antes.
+**Estado:** aprobado por el dueño el 16-12-2026, con las decisiones de la tabla. En marcha.
 
 **Objetivo:** que las descargas salgan de un microservicio nuevo con su propia base, y que el núcleo no vuelva a pedir datos a internet, salvo los escudos.
 
@@ -94,7 +94,7 @@ migrations/versions/*_lote_recibido.py   *_sin_descargas.py
 - `POST /interno/carga/lotes` con un lote → `{"rows": int, "repeated": bool}`. 400 si el contenido no es válido.
 - Tabla `lote_recibido(id UUID PK, tipo, recibido_en)`. Se escribe en la misma transacción que los datos.
 
-- [ ] **Pruebas que fallan:**
+- [x] **Pruebas que fallan:**
 
 ```python
 def test_un_lote_repetido_no_se_guarda_dos_veces(interno, s):
@@ -113,9 +113,9 @@ def test_cuotas_crea_los_proximos_que_faltan_y_mueve_los_aplazados(interno, s): 
 def test_un_tipo_o_una_competicion_que_no_existen_responden_400(interno): ...
 ```
 
-- [ ] **Implementar** moviendo de `pipeline.py` lo que guarda, sin cambiarlo: el cuerpo de `sync_leagues` (aprende los equipos con todas las temporadas del lote antes de guardar), `_apply_fd_row`, `_create_fd_match`, el de `sync_upcoming_odds` y `store.apply_details`. `pipeline.py` pasa a llamar a `lotes.py`, así las pruebas heredadas lo siguen comprobando hasta la tarea 7.
-- [ ] **Comprobar:** pruebas del núcleo en verde y migración en PostgreSQL.
-- [ ] **Commit:** «El núcleo recibe datos por lotes».
+- [x] **Implementar** moviendo de `pipeline.py` lo que guarda, sin cambiarlo: el cuerpo de `sync_leagues` (aprende los equipos con todas las temporadas del lote antes de guardar), `_apply_fd_row`, `_create_fd_match`, el de `sync_upcoming_odds` y `store.apply_details`. `pipeline.py` pasa a llamar a `lotes.py`, así las pruebas heredadas lo siguen comprobando hasta la tarea 7.
+- [x] **Comprobar:** pruebas del núcleo en verde y migración en PostgreSQL.
+- [x] **Commit:** «El núcleo recibe datos por lotes».
 
 ### Tarea 2: el núcleo dice qué falta y entrena
 

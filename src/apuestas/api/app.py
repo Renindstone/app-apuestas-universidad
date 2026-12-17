@@ -17,7 +17,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from apuestas import __version__
-from apuestas.api import i18n, interno, interno_apuestas
+from apuestas.api import i18n, interno, interno_apuestas, interno_carga
 from apuestas.services import queries, radar, sync
 
 log = logging.getLogger(__name__)
@@ -52,6 +52,7 @@ async def english(request: Request, call_next):
 
 app.middleware("http")(interno.solo_gateway)
 app.include_router(interno_apuestas.rutas)
+app.include_router(interno_carga.rutas)
 
 
 @app.exception_handler(HTTPException)

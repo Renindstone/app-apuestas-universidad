@@ -66,7 +66,7 @@ def test_backtest_with_odds_leaves_the_nations_league_out():
 
 def _match(s, code: str, fid: int = 1) -> m.Match:
     comp = store.ensure_competitions(s)[code]
-    fm = FMMatch(fotmob_id=fid, kickoff_utc=datetime(2026, 11, 12, 19, 45, tzinfo=UTC), home_id=8491,
+    fm = FMMatch(id=fid, kickoff_utc=datetime(2026, 11, 12, 19, 45, tzinfo=UTC), home_id=8491,
                  home_name="England", away_id=10155, away_name="Croatia", round="5", status="scheduled",
                  home_goals=None, away_goals=None)
     return store.upsert_match(s, comp, store.get_season(s, comp, 2026), fm)
@@ -75,7 +75,7 @@ def _match(s, code: str, fid: int = 1) -> m.Match:
 def test_national_teams_are_marked_and_never_match_a_club(s):
     club = store.resolve_team(s, "fdco", "Spain:Andorra", "Andorra", "Spain")
     comp = store.ensure_competitions(s)["UNL"]
-    fm = FMMatch(fotmob_id=2, kickoff_utc=datetime(2026, 11, 13, 19, 45, tzinfo=UTC), home_id=8495,
+    fm = FMMatch(id=2, kickoff_utc=datetime(2026, 11, 13, 19, 45, tzinfo=UTC), home_id=8495,
                  home_name="Andorra", away_id=8496, away_name="Gibraltar", round="5", status="scheduled",
                  home_goals=None, away_goals=None)
     match = store.upsert_match(s, comp, store.get_season(s, comp, 2026), fm)
@@ -83,7 +83,7 @@ def test_national_teams_are_marked_and_never_match_a_club(s):
     assert match.home_team.country == NATIONAL_TEAM and match.home_team.name == "Andorra (Selección)"
     assert not match.neutral_venue
     wc = store.ensure_competitions(s)["WC"]
-    final = FMMatch(fotmob_id=3, kickoff_utc=datetime(2026, 7, 19, 19, 0, tzinfo=UTC), home_id=8495,
+    final = FMMatch(id=3, kickoff_utc=datetime(2026, 7, 19, 19, 0, tzinfo=UTC), home_id=8495,
                     home_name="Andorra", away_id=8496, away_name="Gibraltar", round="final", status="finished",
                     home_goals=1, away_goals=0)
     assert store.upsert_match(s, wc, store.get_season(s, wc, 2025), final).neutral_venue
@@ -93,7 +93,7 @@ def test_playing_for_the_national_team_is_not_a_transfer(s):
     club = store.source_team(s, 9823, "Bayern München")
     kane = store.resolve_player(s, 194165, "Harry Kane", club, "FW")
     match = _match(s, "UNL")
-    det = FMDetails(fotmob_id=1, finished=False, cancelled=False, kickoff_utc=match.kickoff_utc, home_id=8491,
+    det = FMDetails(id=1, finished=False, cancelled=False, kickoff_utc=match.kickoff_utc, home_id=8491,
                     away_id=10155, home_goals=None, away_goals=None, home_goals_ht=None, away_goals_ht=None,
                     referee=None, referee_country=None, lineup_type="predicted",
                     players=[FMPlayer(194165, "Harry Kane", 8491, "FW", True, 9e7, 7.9),

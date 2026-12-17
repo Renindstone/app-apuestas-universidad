@@ -14,7 +14,8 @@ from apuestas.config import get_settings
 from apuestas.core.competitions import COMPETITIONS, FULL, LIGHT, NATIONAL, fotmob_season, season_start_year
 from apuestas.db import models as m
 from apuestas.db.session import session_scope
-from apuestas.ingest import bsd, dedupe, football_data, fotmob, store
+from apuestas.ingest import bsd, dedupe, football_data, fotmob, lotes, store
+from apuestas.ingest.datos import FMMatch
 from apuestas.ingest.http import SourceBlocked, SourceUnavailable
 
 log = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ def detail_id():
     return getattr(m.Match, f"{detail_source() or 'fotmob'}_id")
 
 
-def _fixtures(source: str, comp_def, year: int, ttl: float | None) -> list[fotmob.FMMatch] | None:
+def _fixtures(source: str, comp_def, year: int, ttl: float | None) -> list[FMMatch] | None:
     """Partidos de esa temporada; None si la competición no la tiene (la Nations League es bienal)."""
     if source == "bsd":
         return bsd.league_matches(comp_def, year, ttl=ttl)
@@ -93,14 +94,9 @@ def sync_leagues(start_years: list[int], codes: list[str] | None = None) -> int:
                            for y in (years if learn else [year])}
                 fixtures = by_year[year]
                 with session_scope() as s:
-                    comp = store.ensure_competitions(s)[comp_def.code]
-                    season = store.get_season(s, comp, year)
                     if learn:
-                        # Con todas las temporadas: un club puede salir antes en una eliminatoria que en la liga
-                        store.learn_teams(s, comp, [fm for fms in by_year.values() for fm in fms], source)
-                    for fm in fixtures:
-                        store.upsert_match(s, comp, season, fm, source)
-                return len(fixtures)
+                        lotes.conocer_equipos(s, comp_def.code, [fm for fms in by_year.values() for fm in fms], source)
+                    return lotes.guardar_calendario(s, comp_def.code, {year: fixtures}, source)
 
             total += _run(source, f"league {comp_def.code} {year}", task)
     return total
@@ -220,11 +216,7 @@ def sync_football_data(start_years: list[int], codes: list[str] | None = None) -
                 ttl = 6 * 3600 if year >= current else None
                 rows = football_data.season_rows(comp_def.fd_code, year, ttl=ttl)
                 with session_scope() as s:
-                    comp = store.ensure_competitions(s)[comp_def.code]
-                    season = store.get_season(s, comp, year)
-                    for r in rows:
-                        _apply_fd_row(s, comp, season, comp_def.tier, comp_def.country, r)
-                return len(rows)
+                    return lotes.guardar_resultados(s, comp_def.code, {year: rows})
 
             total += _run("fdco", f"{comp_def.code} {year}", task)
     for comp_def in LIGHT:
@@ -237,77 +229,19 @@ def sync_football_data(start_years: list[int], codes: list[str] | None = None) -
         def task_extra(comp_def=comp_def, years=years) -> int:
             rows = [r for r in football_data.extra_league_rows(comp_def.fd_extra) if r.season in years]
             with session_scope() as s:
-                comp = store.ensure_competitions(s)[comp_def.code]
-                seasons: dict[int, m.Season] = {}
-                for r in rows:
-                    if r.season not in seasons:
-                        seasons[r.season] = store.get_season(s, comp, r.season)
-                    _apply_fd_row(s, comp, seasons[r.season], comp_def.tier, comp_def.country, r)
-            return len(rows)
+                return lotes.guardar_resultados(s, comp_def.code, {y: [r for r in rows if r.season == y] for y in sorted(years)})
 
         total += _run("fdco", f"{comp_def.code} {min(years)}-{max(years)}", task_extra)
     return total
 
 
-def _create_fd_match(s, comp, season, country: str, r: football_data.FDRow) -> m.Match:
-    home = store.resolve_team(s, "fdco", f"{country}:{r.home}", r.home, country)
-    away = store.resolve_team(s, "fdco", f"{country}:{r.away}", r.away, country)
-    return store.create_light_match(s, comp, season, r.kickoff_utc, home, away, r.home_goals, r.away_goals)
-
-
-def _apply_fd_row(s, comp, season, tier: str, country: str, r: football_data.FDRow) -> m.Match:
-    # Si FotMob ya trajo esta liga (las completas y las ligeras con `fotmob_id`), el partido puede existir: se busca por
-    # fecha y nombres parecidos antes de crear otro. Así "Verona" (football-data) no duplica a "Hellas Verona".
-    has_fotmob = tier == "full" or COMPETITIONS[comp.code].fotmob_id is not None
-    match = store.find_match(s, comp.id, r.kickoff_utc, r.home, r.away) if has_fotmob else None
-    if match is not None:
-        store.learn_team_alias(s, match.home_team_id, "fdco", f"{country}:{r.home}", r.home)
-        store.learn_team_alias(s, match.away_team_id, "fdco", f"{country}:{r.away}", r.away)
-    else:
-        match = _create_fd_match(s, comp, season, country, r)
-    if r.home_goals is not None and match.home_goals is None:
-        match.home_goals, match.away_goals, match.status = r.home_goals, r.away_goals, "finished"
-        match.home_goals_ht, match.away_goals_ht = r.home_goals_ht, r.away_goals_ht
-    if r.referee and match.referee_id is None:
-        match.referee_id = store.resolve_referee(s, r.referee, source="fdco").id
-    if r.stats.get("home") or r.stats.get("away"):
-        store.set_observations(s, match, match.home_team_id, "fdco", r.stats.get("home", {}))
-        store.set_observations(s, match, match.away_team_id, "fdco", r.stats.get("away", {}))
-        store.reconcile(s, match)
-    if r.odds:
-        store.store_odds(s, match, r.odds, "fdco", captured_at=match.kickoff_utc)
-    return match
-
-
 def sync_upcoming_odds() -> int:
-    """Próximos partidos con sus cuotas de bet365 / Betfair Exchange (fixtures.csv). Los que no existen se crean."""
-    by_div = {c.fd_code: c for c in FULL if c.fd_code}
+    """Próximos partidos con sus cuotas de bet365 / Betfair Exchange (fixtures.csv)."""
 
     def task() -> int:
         rows = football_data.upcoming_rows()
-        n = 0
         with session_scope() as s:
-            comps = store.ensure_competitions(s)
-            for r in rows:
-                comp_def = by_div.get(r.div)
-                if comp_def is None:
-                    continue
-                comp = comps[comp_def.code]
-                match = store.find_match(s, comp.id, r.kickoff_utc, r.home, r.away)
-                if match is None:
-                    if r.kickoff_utc <= datetime.now(UTC):  # el archivo conserva partidos ya jugados
-                        continue
-                    season = store.get_season(s, comp, season_start_year(r.kickoff_utc.date()))
-                    match = _create_fd_match(s, comp, season, comp_def.country, r)
-                elif match.fotmob_id is None and match.status == "scheduled":
-                    match.kickoff_utc = r.kickoff_utc  # cambio de hora
-                if r.referee and match.referee_id is None:
-                    match.referee_id = store.resolve_referee(s, r.referee, source="fdco").id
-                opening = [o for o in r.odds if o.kind == "opening"]
-                for o in opening:
-                    o.kind = "live"
-                n += store.store_odds(s, match, opening, "fdco_fixtures")
-        return n
+            return lotes.guardar_cuotas(s, rows)
 
     return _run("fdco", "fixtures odds", task)
 

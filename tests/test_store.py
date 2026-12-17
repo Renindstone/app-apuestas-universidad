@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from apuestas.core.competitions import LIGHT
 from apuestas.db import models as m
-from apuestas.ingest import fotmob, store
+from apuestas.ingest import datos, fotmob, store
 
 
 @pytest.fixture
@@ -48,15 +48,15 @@ def test_calendar_year_season_label(s):
     assert store.get_season(s, comps["AUT"], 2026).label == "2026-27"
 
 
-def _details(finished: bool = True) -> fotmob.FMDetails:
-    det = fotmob.FMDetails(
-        fotmob_id=99, finished=finished, cancelled=False, kickoff_utc=datetime(2025, 10, 2, 16, 45, tzinfo=UTC),
+def _details(finished: bool = True) -> datos.FMDetails:
+    det = datos.FMDetails(
+        id=99, finished=finished, cancelled=False, kickoff_utc=datetime(2025, 10, 2, 16, 45, tzinfo=UTC),
         home_id=1, away_id=2, home_goals=1, away_goals=1, home_goals_ht=0, away_goals_ht=1,
         referee="Nenad Minaković", referee_country="Serbia", lineup_type="confirmed",
     )
-    det.players = [fotmob.FMPlayer(10, "Uno", 1, "FW", True, 1e6, 7.0), fotmob.FMPlayer(20, "Dos", 2, "DF", True, 2e6, 6.8)]
-    det.player_stats = {10: {"team_fotmob_id": 1, "name": "Uno", "minutes": 90, "shots": 2.0},
-                        20: {"team_fotmob_id": 2, "name": "Dos", "minutes": 90, "shots": 1.0}}
+    det.players = [datos.FMPlayer(10, "Uno", 1, "FW", True, 1e6, 7.0), datos.FMPlayer(20, "Dos", 2, "DF", True, 2e6, 6.8)]
+    det.player_stats = {10: {"team_id": 1, "name": "Uno", "minutes": 90, "shots": 2.0},
+                        20: {"team_id": 2, "name": "Dos", "minutes": 90, "shots": 1.0}}
     det.team_stats = {1: {"shots": 8.0, "corners": 2.0, "xg": 0.79}, 2: {"shots": 12.0, "corners": 8.0, "xg": 2.08}}
     return det
 
@@ -91,7 +91,6 @@ def test_full_details_store_lineups_and_players(s):
     assert match.lineup_status == "confirmed"
     assert s.scalar(select(func.count()).select_from(m.Lineup)) == 2
     assert s.scalar(select(func.count()).select_from(m.PlayerMatchStats)) == 2
-
 
 
 def _upcoming_payload(lineup_type: str) -> dict:

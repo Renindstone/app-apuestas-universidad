@@ -17,7 +17,7 @@ from apuestas.core import names
 from apuestas.core.competitions import COMPETITIONS, NATIONAL, NATIONAL_TEAM, season_label
 from apuestas.core.rivalries import RIVALRIES
 from apuestas.db import models as m
-from apuestas.ingest.fotmob import FMDetails, FMMatch
+from apuestas.ingest.datos import FMDetails, FMMatch
 
 log = logging.getLogger(__name__)
 
@@ -252,7 +252,7 @@ def _same_pair(comp: m.Competition, season: m.Season, kickoff_utc: datetime, hom
 
 def upsert_match(s: Session, comp: m.Competition, season: m.Season, fm: FMMatch, source: str = "fotmob") -> m.Match:
     id_col = f"{source}_id"
-    match = s.scalar(select(m.Match).where(getattr(m.Match, id_col) == fm.fotmob_id))
+    match = s.scalar(select(m.Match).where(getattr(m.Match, id_col) == fm.id))
     cdef = COMPETITIONS.get(comp.code)
     country = NATIONAL_TEAM if cdef is not None and cdef.national else None
     if source == "bsd" and country is None and cdef is not None and not cdef.is_cup:
@@ -263,7 +263,7 @@ def upsert_match(s: Session, comp: m.Competition, season: m.Season, fm: FMMatch,
         # football-data ya creó el partido
         match = s.scalar(_same_pair(comp, season, fm.kickoff_utc, home, away).where(getattr(m.Match, id_col).is_(None)))
         if match is not None:
-            setattr(match, id_col, fm.fotmob_id)
+            setattr(match, id_col, fm.id)
     if match is None:
         match = m.Match(
             competition_id=comp.id,
@@ -272,7 +272,7 @@ def upsert_match(s: Session, comp: m.Competition, season: m.Season, fm: FMMatch,
             home_team_id=home.id,
             away_team_id=away.id,
             neutral_venue=cdef is not None and cdef.neutral,
-            **{id_col: fm.fotmob_id},
+            **{id_col: fm.id},
         )
         s.add(match)
     match.kickoff_utc = fm.kickoff_utc
@@ -458,11 +458,11 @@ def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool =
         s.query(m.Lineup).filter(m.Lineup.match_id == match.id).delete()
         status = det.lineup_type or ("confirmed" if det.finished else "predicted")
         for p in det.players:
-            team = team_by_fid.get(p.team_fotmob_id)
+            team = team_by_fid.get(p.team_id)
             if team is None:
                 continue
             player = resolve_player(
-                s, p.fotmob_id, p.name, None if national else team, p.position, p.market_value, p.season_rating,
+                s, p.id, p.name, None if national else team, p.position, p.market_value, p.season_rating,
                 seen_on, source
             )
             s.add(
@@ -487,7 +487,7 @@ def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool =
     # Bajas: solo tiene sentido actualizarlas con partidos que aún no se han jugado
     if not det.finished and not stats_only:
         for team in (home, away):
-            reported = [u for u in det.unavailable if team_by_fid.get(u.team_fotmob_id) is team]
+            reported = [u for u in det.unavailable if team_by_fid.get(u.team_id) is team]
             update_availability(s, team, reported, seen_on, national, source)
 
     # Estadísticas de equipo
@@ -499,9 +499,9 @@ def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool =
     # Estadísticas por jugador
     if det.player_stats and not stats_only:
         s.query(m.PlayerMatchStats).filter(m.PlayerMatchStats.match_id == match.id).delete()
-        starters = {p.fotmob_id for p in det.players if p.is_starter}
+        starters = {p.id for p in det.players if p.is_starter}
         for fid, row in det.player_stats.items():
-            team = team_by_fid.get(row.get("team_fotmob_id"))
+            team = team_by_fid.get(row.get("team_id"))
             if team is None or not row.get("minutes"):
                 continue
             player = resolve_player(s, fid, row.get("name") or "", None if national else team, seen_on=seen_on, source=source)
@@ -512,7 +512,7 @@ def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool =
                     team_id=team.id,
                     is_starter=fid in starters,
                     **{k: (int(v) if isinstance(v, float) and k not in ("xg", "xa", "rating") else v)
-                       for k, v in row.items() if k not in ("team_fotmob_id", "name") and v is not None},
+                       for k, v in row.items() if k not in ("team_id", "name") and v is not None},
                 )
             )
     match.details_fetched_at = datetime.now(UTC)
@@ -551,7 +551,7 @@ def update_availability(s: Session, team: m.Team, reported: Iterable, seen_on: d
     }
     seen: set[int] = set()
     for u in reported:
-        player = resolve_player(s, u.fotmob_id, u.name, None if national else team, None, u.market_value,
+        player = resolve_player(s, u.id, u.name, None if national else team, None, u.market_value,
                                 u.season_rating, seen_on, source)
         seen.add(player.id)
         row = current.get(player.id)

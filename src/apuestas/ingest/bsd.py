@@ -4,8 +4,6 @@
 API oficial con clave gratuita (`APUESTAS_BSD_KEY`): 7.500 peticiones al día, que se renuevan a las 00:00 UTC. Un partido
 próximo cuesta 2 (partido y alineaciones); uno jugado, 3 (estadísticas, jugadores y alineaciones), porque el resultado ya
 vino en el calendario. Su licencia permite guardar los datos y usarlos en modelos, no revenderlos ni redistribuirlos.
-
-Rellena las mismas clases que `ingest/fotmob.py`: en ellas, `fotmob_id` es aquí el id de BSD.
 """
 
 from __future__ import annotations
@@ -17,7 +15,7 @@ from typing import Any
 from apuestas.config import get_settings
 from apuestas.core import names
 from apuestas.core.competitions import Competition, fotmob_season
-from apuestas.ingest.fotmob import FMDetails, FMMatch, FMPlayer, FMUnavailable
+from apuestas.ingest.datos import FMDetails, FMMatch, FMPlayer, FMUnavailable
 from apuestas.ingest.http import client
 
 log = logging.getLogger(__name__)
@@ -74,7 +72,7 @@ def parse_match(e: dict) -> FMMatch:
     done = status == "finished"
     referee, country = _referee(e.get("referee_id"))
     return FMMatch(
-        fotmob_id=e["id"], kickoff_utc=datetime.fromisoformat(e["event_date"]).astimezone(UTC),
+        id=e["id"], kickoff_utc=datetime.fromisoformat(e["event_date"]).astimezone(UTC),
         home_id=e["home_team_id"], home_name=e["home_team"], away_id=e["away_team_id"], away_name=e["away_team"],
         round=(e.get("round_name") or str(e.get("round_number") or ""))[:40] or None, status=status,
         home_goals=e["home_score"] if done else None, away_goals=e["away_score"] if done else None,
@@ -128,7 +126,7 @@ def match_details(match_id: int, known: FMMatch | None = None, ttl: float | None
     fm = known or parse_match(event)
     done = fm.status == "finished"
     det = FMDetails(
-        fotmob_id=match_id, finished=done, cancelled=fm.status == "cancelled", kickoff_utc=fm.kickoff_utc,
+        id=match_id, finished=done, cancelled=fm.status == "cancelled", kickoff_utc=fm.kickoff_utc,
         home_id=fm.home_id, away_id=fm.away_id, home_goals=fm.home_goals, away_goals=fm.away_goals,
         home_goals_ht=fm.home_goals_ht, away_goals_ht=fm.away_goals_ht, referee=fm.referee,
         referee_country=fm.referee_country, lineup_type=None,
@@ -164,7 +162,7 @@ def match_details(match_id: int, known: FMMatch | None = None, ttl: float | None
             people[p["id"]] = p["name"].strip()
             x, y = places[i] if i < len(starters) else (None, None)
             det.players.append(FMPlayer(
-                fotmob_id=p["id"], name=p["name"].strip(), team_fotmob_id=tid, position=POSITION.get(p.get("position")),
+                id=p["id"], name=p["name"].strip(), team_id=tid, position=POSITION.get(p.get("position")),
                 is_starter=i < len(starters), market_value=values.get(p["id"]), season_rating=None, shirt=p.get("jersey_number"),
                 x=x, y=y))
     for side, tid in sides.items():
@@ -172,11 +170,11 @@ def match_details(match_id: int, known: FMMatch | None = None, ttl: float | None
             if p["id"] is None:
                 continue
             det.unavailable.append(FMUnavailable(
-                fotmob_id=p["id"], name=p["name"].strip(), team_fotmob_id=tid, kind=KIND.get(p.get("status"), "other"),
+                id=p["id"], name=p["name"].strip(), team_id=tid, kind=KIND.get(p.get("status"), "other"),
                 reason=(p.get("reason") or "").replace("_", " ")[:160] or None, expected_return=None, market_value=None,
                 season_rating=None))
     for r in rows:
         det.player_stats[r["player_id"]] = {
-            "team_fotmob_id": r["team_id"], "name": people.get(r["player_id"], ""),
+            "team_id": r["team_id"], "name": people.get(r["player_id"], ""),
             **{col: float(v) for key, col in PLAYER_STATS.items() if (v := r.get(key)) is not None}}
     return det

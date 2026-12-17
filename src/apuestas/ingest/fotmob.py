@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import contextlib
 import logging
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from apuestas.ingest.datos import FMDetails, FMMatch, FMPlayer, FMUnavailable
 from apuestas.ingest.http import client
 
 log = logging.getLogger(__name__)
@@ -58,75 +58,6 @@ PLAYER_STAT_KEYS = {
 }
 
 
-@dataclass
-class FMMatch:
-    fotmob_id: int
-    kickoff_utc: datetime
-    home_id: int
-    home_name: str
-    away_id: int
-    away_name: str
-    round: str | None
-    status: str
-    home_goals: int | None
-    away_goals: int | None
-    home_goals_ht: int | None = None
-    away_goals_ht: int | None = None
-    referee: str | None = None
-    referee_country: str | None = None
-
-
-# Estas clases las llena también `ingest/bsd.py`: ahí `fotmob_id` es el id de BSD
-@dataclass
-class FMPlayer:
-    fotmob_id: int
-    name: str
-    team_fotmob_id: int
-    position: str | None
-    is_starter: bool
-    market_value: float | None
-    season_rating: float | None
-    shirt: int | None = None
-    # Posición en el campo (vista vertical de FotMob, 0-1): x a lo ancho, y desde la portería propia
-    x: float | None = None
-    y: float | None = None
-
-
-@dataclass
-class FMUnavailable:
-    fotmob_id: int
-    name: str
-    team_fotmob_id: int
-    kind: str
-    reason: str | None
-    expected_return: str | None
-    market_value: float | None
-    season_rating: float | None
-
-
-@dataclass
-class FMDetails:
-    fotmob_id: int
-    finished: bool
-    cancelled: bool
-    kickoff_utc: datetime
-    home_id: int
-    away_id: int
-    home_goals: int | None
-    away_goals: int | None
-    home_goals_ht: int | None
-    away_goals_ht: int | None
-    referee: str | None
-    referee_country: str | None
-    lineup_type: str | None  # predicted | confirmed | None (ver LINEUP_CONFIRMED)
-    players: list[FMPlayer] = field(default_factory=list)
-    unavailable: list[FMUnavailable] = field(default_factory=list)
-    team_stats: dict[int, dict[str, float]] = field(default_factory=dict)  # team_fotmob_id -> stats
-    player_stats: dict[int, dict[str, Any]] = field(default_factory=dict)  # player_fotmob_id -> stats
-    cards: dict[int, dict[str, int]] = field(default_factory=dict)  # player_fotmob_id -> {yellow, red}
-    team_info: dict[int, dict[str, Any]] = field(default_factory=dict)  # team_fotmob_id -> {formation, coach}
-
-
 def _parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
 
@@ -162,7 +93,7 @@ def league_matches(fotmob_league_id: int, season: str, ttl: float | None = 3600)
                 hg, ag = (int(x) for x in st["scoreStr"].replace(" ", "").split("-")[:2])
         out.append(
             FMMatch(
-                fotmob_id=int(m["id"]),
+                id=int(m["id"]),
                 kickoff_utc=_parse_dt(st["utcTime"]),
                 home_id=int(m["home"]["id"]),
                 home_name=m["home"]["name"],
@@ -195,7 +126,7 @@ def parse_match_details(data: dict) -> FMDetails:
     home_id, away_id = int(teams[0]["id"]), int(teams[1]["id"])
     finished = bool(status.get("finished"))
     det = FMDetails(
-        fotmob_id=int(general["matchId"]),
+        id=int(general["matchId"]),
         finished=finished,
         cancelled=bool(status.get("cancelled")),
         kickoff_utc=_parse_dt(status.get("utcTime") or general["matchTimeUTCDate"]),
@@ -236,7 +167,7 @@ def parse_match_details(data: dict) -> FMDetails:
         det.lineup_type = "confirmed" if ltype == LINEUP_CONFIRMED else "predicted"
         if ltype not in LINEUP_TYPES:
             log.warning("FotMob: tipo de alineación desconocido %r (partido %s); se guarda como probable",
-                        ltype, det.fotmob_id)
+                        ltype, det.id)
     for side_key in ("homeTeam", "awayTeam"):
         side = lineup.get(side_key) or {}
         team_fid = int(side.get("id") or (home_id if side_key == "homeTeam" else away_id))
@@ -250,9 +181,9 @@ def parse_match_details(data: dict) -> FMDetails:
                 layout = p.get("verticalLayout") or {}
                 det.players.append(
                     FMPlayer(
-                        fotmob_id=int(p["id"]),
+                        id=int(p["id"]),
                         name=p.get("name", ""),
-                        team_fotmob_id=team_fid,
+                        team_id=team_fid,
                         position="GK" if p.get("positionId") == 11 else POSITION_BY_USUAL.get(p.get("usualPlayingPositionId")),
                         is_starter=starter,
                         market_value=_num(p.get("marketValue")),
@@ -271,9 +202,9 @@ def parse_match_details(data: dict) -> FMDetails:
                 kind = "doubtful" if "doubt" in (un.get("expectedReturn") or "").lower() else "other"
             det.unavailable.append(
                 FMUnavailable(
-                    fotmob_id=int(p["id"]),
+                    id=int(p["id"]),
                     name=p.get("name", ""),
-                    team_fotmob_id=team_fid,
+                    team_id=team_fid,
                     kind=kind,
                     reason=un.get("injuryType") or un.get("type"),
                     expected_return=un.get("expectedReturn"),
@@ -303,7 +234,7 @@ def parse_match_details(data: dict) -> FMDetails:
     for pid, p in (content.get("playerStats") or {}).items():
         if not int(pid):
             continue
-        row: dict[str, Any] = {"team_fotmob_id": int(p.get("teamId") or 0), "name": p.get("name")}
+        row: dict[str, Any] = {"team_id": int(p.get("teamId") or 0), "name": p.get("name")}
         for grp in p.get("stats", []) or []:
             for s in (grp.get("stats") or {}).values():
                 col = PLAYER_STAT_KEYS.get(s.get("key"))
