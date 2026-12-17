@@ -97,7 +97,7 @@ Guarda la previa de cada partido (`predictions.store`), como hoy hace `generate`
 - `GET /interno/recomendacion-fallida?match_id=&creada_en=` → lo que hoy da `failure.analyze` sin los datos de la apuesta.
 - Tabla `partido_fusionado(viejo_id PK, nuevo_id)`.
 
-- [ ] **Pruebas que fallan:**
+- [x] **Pruebas que fallan:**
 
 ```python
 def test_una_apuesta_a_un_partido_fusionado_dos_veces_se_liquida(interno, s):
@@ -113,9 +113,9 @@ def test_evaluar_dice_que_partido_o_jugador_no_encuentra(interno): ...  # 404
 def test_un_mercado_que_el_modelo_no_conoce_se_evalua_sin_probabilidad(interno): ...
 ```
 
-- [ ] **Implementar.** `_merge_matches` apunta la fusión y actualiza las anteriores que llevaban al que desaparece. `combos.py` recibe de `captures.py` `ComboLeg`, `ComboBlock`, `normalize_selection`, `_find_player`, `_leg`, `block_probability`, `combo_summary` y `evaluate_blocks`, sin cambios.
-- [ ] **Comprobar:** todas las pruebas del núcleo en verde.
-- [ ] **Commit:** «El núcleo evalúa y liquida apuestas de otro servicio».
+- [x] **Implementar.** `_merge_matches` apunta la fusión y actualiza las anteriores que llevaban al que desaparece. `combos.py` recibe de `captures.py` `ComboLeg`, `ComboBlock`, `normalize_selection`, `_find_player`, `_leg`, `block_probability`, `combo_summary` y `evaluate_blocks`, sin cambios.
+- [x] **Comprobar:** todas las pruebas del núcleo en verde.
+- [x] **Commit:** «El núcleo evalúa y liquida apuestas de otro servicio».
 
 ### Tarea 3: ms-apuestas arranca, con sus tablas y sus cuentas
 

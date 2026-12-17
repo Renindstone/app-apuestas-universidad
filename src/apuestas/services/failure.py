@@ -7,7 +7,7 @@ cuando se generó la apuesta. Sin previa (partidos de antes del 24-10-2026) no h
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,10 +21,14 @@ MAX_PLAYERS = 3
 
 
 def analyze(s: Session, pick: m.Pick) -> dict:
-    mt = pick.match
+    return {"pick_id": pick.id, "result": pick.result, **match_report(s, pick.match, pick.created_at)}
+
+
+def match_report(s: Session, mt: m.Match, created_at: datetime) -> dict:
+    """Lo que esperaba el modelo frente a lo que pasó, y si el radar ya avisaba cuando se eligió la apuesta."""
     home, away = mt.home_team.name, mt.away_team.name
-    out = {"pick_id": pick.id, "match": f"{home} vs {away}", "score": f"{mt.home_goals}-{mt.away_goals}",
-           "result": pick.result, "has_preview": False, "teams": [], "players": [], "flagged": []}
+    out = {"match": f"{home} vs {away}", "score": f"{mt.home_goals}-{mt.away_goals}", "has_preview": False, "teams": [],
+           "players": [], "flagged": []}
     previas, _ = predictions.usable(s, [mt])
     if mt.id in previas:
         out["has_preview"] = True
@@ -40,7 +44,7 @@ def analyze(s: Session, pick: m.Pick) -> dict:
                    for p in scored["players"] for x in p["matches"] if x["match_id"] == mt.id]
         out["players"] = sorted(players, key=lambda p: -abs(p["score"]))[:MAX_PLAYERS]
 
-    flagged = radar.status(s, pick.created_at)
+    flagged = radar.status(s, created_at)
     played = {pid for pid, mins in s.execute(select(m.PlayerMatchStats.player_id, m.PlayerMatchStats.minutes)
                                              .where(m.PlayerMatchStats.match_id == mt.id)) if mins}
     for team_id in (mt.home_team_id, mt.away_team_id):

@@ -159,6 +159,14 @@ class Match(Base, TimestampMixin):
     referee: Mapped[Referee | None] = relationship()
 
 
+
+class MergedMatch(Base):
+    """Partido repetido que se unió a otro: su id desaparece, pero ms-apuestas puede tener apuestas con él."""
+
+    __tablename__ = "partido_fusionado"
+    viejo_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    nuevo_id: Mapped[int] = mapped_column(Integer, index=True)
+
 class TeamMatchStats(Base):
     """Estadísticas reconciliadas de un equipo en un partido."""
 

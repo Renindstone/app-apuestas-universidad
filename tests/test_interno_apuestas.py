@@ -15,6 +15,7 @@ from apuestas.api import app as api
 from apuestas.api import interno_apuestas
 from apuestas.config import get_settings
 from apuestas.db import models as m
+from apuestas.ingest import dedupe
 from apuestas.services import picks
 from apuestas.services.analysis import BetEval
 
@@ -144,3 +145,121 @@ def test_sin_modelo_responde_503(s, interno, monkeypatch):
 def test_lo_interno_pide_la_clave_pero_no_un_usuario(s, modelo, monkeypatch):
     monkeypatch.setattr(get_settings(), "clave_interna", "secreta")
     assert TestClient(api.app).get("/interno/candidatas?dia=2026-12-19").status_code == 403
+
+
+# --------------------------------------------------------------------------- evaluaciones
+
+
+ORDEN = {"market": "ou_goals", "selection": "over", "odds": 1.9, "line": 2.5, "bookmaker": "betano"}
+
+
+@pytest.fixture
+def evaluador(monkeypatch):
+    def evaluar(_s, _bundle, _match, market, *_):
+        if market == "raro":
+            raise ValueError("mercado desconocido")
+        return None, apuesta(prob=0.61234, ev=0.16)
+
+    monkeypatch.setattr(interno_apuestas, "load_bundle", lambda: "modelo")
+    monkeypatch.setattr(interno_apuestas.analysis, "evaluate_user_odds", evaluar)
+
+
+def test_evaluar_devuelve_el_partido_y_los_numeros(s, interno, evaluador):
+    mt = partido(s)
+    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(mt.id)})
+    assert r.status_code == 200, r.text
+    assert (r.json()["prob"], r.json()["ev"], r.json()["player_id"]) == (0.6123, 0.16, None)
+    assert r.json()["partido"] == {"match_id": mt.id, "home": "Arsenal", "away": "Chelsea", "competition": "EPL",
+                                   "competition_name": "Premier League", "kickoff_utc": "2026-12-19T20:00:00+00:00",
+                                   "status": "scheduled"}
+
+
+def test_un_mercado_que_el_modelo_no_conoce_se_evalua_sin_probabilidad(s, interno, evaluador):
+    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(partido(s).id), "market": "raro"}).json()
+    assert (r["prob"], r["ev"]) == (None, None) and r["partido"]["home"] == "Arsenal"
+
+
+def test_evaluar_dice_que_partido_o_jugador_no_encuentra(s, interno, evaluador):
+    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": "999"})
+    assert (r.status_code, r.json()["error"]) == (404, "NO_ENCONTRADO") and "999" in r.json()["detalle"]
+    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(partido(s).id), "player": "Nadie"})
+    assert r.status_code == 404 and "Nadie" in r.json()["detalle"]
+
+
+def test_evaluar_una_combinada(s, interno, monkeypatch):
+    uno, dos = partido(s), partido(s, "Everton", "Fulham")
+    monkeypatch.setattr(interno_apuestas, "load_bundle", lambda: "modelo")
+    modelo = SimpleNamespace(players={}, outcome=lambda *_: SimpleNamespace(effective_prob=lambda: 0.5),
+                             combinable=lambda *_: False)
+    monkeypatch.setattr(interno_apuestas.combos.analysis, "analyze", lambda *_: SimpleNamespace(
+        model=modelo, stage="confirmed", data_quality={}))
+    cuerpo = {"total_odds": 4.4, "blocks": [
+        {"match": str(uno.id), "legs": [{"market": "1x2", "selection": "home", "odds": 2.1}]},
+        {"match": str(dos.id), "legs": [{"market": "ou_goals", "selection": "over", "line": 2.5}]}]}
+    r = interno.post("/interno/evaluaciones/combinada", json=cuerpo)
+    assert r.status_code == 200, r.text
+    assert (r.json()["prob"], r.json()["ev"]) == (0.25, 0.1)
+    assert [(lg["partido"]["home"], lg["market"], lg["line"], lg["odds"], lg["prob"]) for lg in r.json()["legs"]] == [
+        ("Arsenal", "1x2", None, 2.1, 0.5), ("Everton", "ou_goals", 2.5, None, 0.5)]
+    cuerpo["blocks"][0]["match"] = "999"
+    assert interno.post("/interno/evaluaciones/combinada", json=cuerpo).status_code == 404
+
+
+# --------------------------------------------------------------------------- liquidaciones
+
+
+def linea(mt, market="1x2", selection="home", line=None) -> dict:
+    return {"match_id": getattr(mt, "id", mt), "market": market, "selection": selection, "line": line, "player_id": None}
+
+
+def fusionar(s, viejo, nuevo) -> int:
+    """Une `viejo` a `nuevo` como lo hace la limpieza de equipos repetidos, y devuelve el id que desaparece."""
+    gone = viejo.id
+    nuevo.bsd_id = nuevo.id  # sobrevive el que tiene id de la fuente
+    viejo.bsd_id = None
+    assert dedupe._merge_matches(s, nuevo, viejo, viejo.home_team_id, nuevo.home_team_id) is nuevo
+    s.flush()
+    return gone
+
+
+def test_una_apuesta_a_un_partido_fusionado_dos_veces_se_liquida(s, interno):
+    a, b, c = partido(s), partido(s, "Arsenal FC", "Chelsea FC"), partido(s, "Arsenal.", "Chelsea.", status="finished", home_goals=2, away_goals=1)
+    viejo = fusionar(s, a, b)
+    intermedio = fusionar(s, b, c)
+    r = interno.post("/interno/liquidaciones", json=[linea(viejo), linea(intermedio, selection="away")]).json()
+    assert [(x["match_id"], x["result"]) for x in r] == [(c.id, "win"), (c.id, "loss")]
+
+
+def test_liquidaciones_conserva_el_orden_y_un_fallo_no_frena_a_las_demas(s, interno):
+    fin = partido(s, status="finished", home_goals=0, away_goals=1)
+    r = interno.post("/interno/liquidaciones", json=[linea(fin), linea(987654), linea(fin, "dc", "raro"), linea(fin, selection="away")]).json()
+    assert [(x["result"], bool(x["error"])) for x in r] == [("loss", False), (None, True), (None, True), ("win", False)]
+
+
+def test_aplazado_o_cancelado_se_anula_y_el_pendiente_espera(s, interno):
+    filas = [linea(partido(s, f"Local {e}", f"Visita {e}", status=e)) for e in ("cancelled", "postponed", "scheduled")]
+    assert [x["result"] for x in interno.post("/interno/liquidaciones", json=filas).json()] == ["void", "void", None]
+
+
+def test_liquidaciones_trae_la_cuota_de_cierre(s, interno, monkeypatch):
+    fin = partido(s, status="finished", home_goals=2, away_goals=1)
+    monkeypatch.setattr(picks, "closing_reference", lambda *_: (1.9, "pinnacle", SABADO))
+    (r,) = interno.post("/interno/liquidaciones", json=[linea(fin)]).json()
+    assert r["closing"] == {"odds": 1.9, "source": "pinnacle", "at": "2026-12-19T20:00:00+00:00"}
+
+
+def test_liquidaciones_entre_1_y_200(interno):
+    for n in (0, 201):
+        assert interno.post("/interno/liquidaciones", json=[linea(1)] * n).status_code == 400
+
+
+# --------------------------------------------------------------------------- por qué falló
+
+
+def test_recomendacion_fallida_sin_previa(s, interno, monkeypatch):
+    fin = partido(s, status="finished", home_goals=2, away_goals=1)
+    monkeypatch.setattr(interno_apuestas.failure.predictions, "usable", lambda *_: ({}, set()))
+    monkeypatch.setattr(interno_apuestas.failure.radar, "status", lambda *_: {})
+    r = interno.get("/interno/recomendacion-fallida", params={"match_id": fin.id, "creada_en": "2026-12-19T12:00:00+00:00"})
+    assert r.json() == {"match": "Arsenal vs Chelsea", "score": "2-1", "has_preview": False, "teams": [], "players": [], "flagged": []}
+    assert interno.get("/interno/recomendacion-fallida", params={"match_id": 987654, "creada_en": "2026-12-19T12:00:00+00:00"}).status_code == 404

@@ -427,7 +427,7 @@ MAX_SLIP_LEGS = 20
 
 def _slip_blocks(blocks: list[dict]) -> list:
     """Cupón del panel → bloques de combinada (un bloque por partido, con sus selecciones)."""
-    from apuestas.services.captures import ComboBlock, ComboLeg
+    from apuestas.services.combos import ComboBlock, ComboLeg
 
     out = []
     for b in blocks:
@@ -444,7 +444,7 @@ def _slip_blocks(blocks: list[dict]) -> list:
 
 def evaluate_slip(blocks: list[dict], total_odds: float | None = None) -> dict:
     """Probabilidad de un cupón armado en el panel: Bet Builders por partido y combinada entre partidos."""
-    from apuestas.services.captures import combo_summary, evaluate_blocks
+    from apuestas.services.combos import combo_summary, evaluate_blocks
 
     bundle = load_bundle()
     with session_scope() as s:
@@ -455,7 +455,7 @@ def evaluate_slip(blocks: list[dict], total_odds: float | None = None) -> dict:
 def register_combo(username: str, blocks: list[dict], total_odds: float, stake: float, bookmaker: str = "betano",
                    notes: str | None = None) -> dict:
     """Registra un cupón como una sola apuesta (market "combo") con sus selecciones; se liquida sola."""
-    from apuestas.services.captures import combo_summary, evaluate_blocks
+    from apuestas.services.combos import combo_summary, evaluate_blocks
 
     if not total_odds or total_odds <= 1:
         raise ValueError("Falta la cuota total del cupón (mayor que 1).")

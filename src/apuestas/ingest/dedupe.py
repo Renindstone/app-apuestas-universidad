@@ -237,9 +237,19 @@ def _merge_matches(s: Session, a: m.Match, b: m.Match, drop_team: int, keep_team
         s.execute(update(model).where(model.match_id == gone.id).values(match_id=keep.id))
     s.execute(update(m.EntityAlias).where(m.EntityAlias.entity_type == "match", m.EntityAlias.entity_id == gone.id)
               .values(entity_id=keep.id))
+    s.execute(update(m.MergedMatch).where(m.MergedMatch.nuevo_id == gone.id).values(nuevo_id=keep.id))
+    s.add(m.MergedMatch(viejo_id=gone.id, nuevo_id=keep.id))
     s.flush()
     s.delete(gone)
     return keep
+
+
+def current_match(s: Session, match_id: int) -> m.Match | None:
+    """El partido con ese id, o aquel al que se unió si era repetido."""
+    match = s.get(m.Match, match_id)
+    if match is None and (merged := s.get(m.MergedMatch, match_id)):
+        match = s.get(m.Match, merged.nuevo_id)
+    return match
 
 
 def _repoint_team(s: Session, old: int, new: int) -> None:
