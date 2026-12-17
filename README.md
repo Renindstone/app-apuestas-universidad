@@ -33,11 +33,17 @@ Hace falta [Docker Desktop](https://www.docker.com/products/docker-desktop/) enc
 
 3. Abre **http://localhost:8090**. Crea una cuenta, o entra como administrador con el usuario `admin` y la contraseña que pusiste en `ADMIN_CLAVE`.
 
-Con la base recién creada no hay partidos. Para traerlos de una copia del programa principal (reemplaza lo que haya en el núcleo, sin copiar usuarios ni apuestas de nadie):
+Con la base recién creada no hay partidos ni modelo, y la portada dice que no está entrenado. Hay dos formas de llenarla:
 
-```bash
-infra/cargar-nucleo.sh var/nucleo.dump
-```
+- **Sin copia:** entra como `admin`, ve a «Datos» y pulsa «Sincronizar». Baja la temporada y entrena el modelo en unos minutos. Sin una clave gratuita de BSD en el `.env` pueden faltar los próximos partidos.
+- **Con una copia del programa principal:** trae todo el historial.
+
+  ```bash
+  pg_dump -Fc -f var/nucleo.dump <dirección de la base del programa principal>
+  infra/cargar-nucleo.sh var/nucleo.dump
+  ```
+
+  No copia usuarios ni apuestas de nadie. **Reemplaza todo lo que tenga el núcleo**, también las apuestas y la banca que se hayan guardado aquí; las cuentas se conservan.
 
 ## Comprobarlo, mirarlo y apagarlo
 

@@ -8,6 +8,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from apuestas.betting.settlement import needs_line
@@ -23,8 +24,11 @@ def get_or_create_user(s: Session, username: str) -> m.User:
     user = s.scalar(select(m.User).where(m.User.username == username))
     if user is None:
         user = m.User(username=username)
-        s.add(user)
-        s.flush()
+        try:
+            with s.begin_nested():
+                s.add(user)
+        except IntegrityError:  # otra petición de la misma cuenta la creó a la vez
+            user = s.scalars(select(m.User).where(m.User.username == username)).one()
     return user
 
 

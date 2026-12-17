@@ -79,7 +79,9 @@ Pruebas, con un entorno de Python 3.14 en `.venv` (`pip install -e ".[dev]"` y l
 | ms-usuarios | `cd servicios/ms-usuarios && ../../.venv/Scripts/python -m pytest` |
 | gateway | `cd servicios/gateway && ../../.venv/Scripts/python -m pytest` |
 | Núcleo | `.venv/Scripts/python -m pytest`, con `APUESTAS_DATABASE_URL` apuntando a un PostgreSQL de pruebas, **nunca al 5433** |
-| Panel | `cd web && npm run lint && npm run build` |
+| Panel | `cd web && npm test && npm run lint && npm run build` |
+
+Las de ms-usuarios y algunas del núcleo necesitan ese PostgreSQL de pruebas. Se crea una vez con `docker run -d --name pruebas-db -e POSTGRES_PASSWORD=pruebas -p 127.0.0.1:55432:5432 postgres:19`; la del núcleo es `postgresql+psycopg://postgres:pruebas@127.0.0.1:55432/nucleo_pruebas` (créala y pásale `alembic upgrade head`).
 
 ## Dónde está cada cosa
 

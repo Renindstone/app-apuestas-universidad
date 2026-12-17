@@ -109,6 +109,22 @@ def test_si_usuarios_se_cae_recuerda_que_la_cuenta_estaba_desactivada(api, servi
     assert api.get("/api/futbol/matches", headers=ANA).status_code == 403
 
 
+def test_si_usuarios_se_cae_no_le_pregunta_en_cada_peticion(api, servicios, reloj, monkeypatch):
+    """Cada pregunta a un servicio apagado son unos segundos de espera: sin esto, todas las pantallas irían lentas."""
+    preguntas = []
+
+    async def sin_respuesta(usuario_id):
+        preguntas.append(usuario_id)
+
+    monkeypatch.setattr(main, "pedir_cuenta", sin_respuesta)
+    for _ in range(3):
+        assert api.get("/api/futbol/matches", headers=ANA).status_code == 418
+    assert len(preguntas) == 1
+    reloj[0] += 11  # pero vuelve a probar pronto, por si ya se encendió
+    api.get("/api/futbol/matches", headers=ANA)
+    assert len(preguntas) == 2
+
+
 def test_servicio_sin_copias_responde_503_con_su_nombre(api):
     main.registro = Registro()
     r = api.post("/api/usuarios/auth/login", json={})

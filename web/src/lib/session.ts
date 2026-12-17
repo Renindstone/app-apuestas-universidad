@@ -61,7 +61,13 @@ export function useSession(): Session | null | undefined {
   return useSyncExternalStore<Session | null | undefined>(subscribe, getSession, () => undefined);
 }
 
-/** Adónde volver tras entrar. Solo rutas de este panel: `//otro-sitio` o `/\otro-sitio` llevarían fuera. */
+/** Adónde volver tras entrar. Solo páginas de este panel. Lo decide el navegador, no un texto: él ignora tabuladores y
+ * saltos de línea, y `/<tab>/otro-sitio` acaba fuera. */
 export function safeReturn(path: string | null): string {
-  return path && /^\/(?![/\\])/.test(path) && !path.startsWith("/entrar") && !path.startsWith("/crear-cuenta") ? path : "/";
+  const base = "http://panel";
+  if (!path?.startsWith("/") || !URL.canParse(path, base)) return "/";
+  const u = new URL(path, base);
+  // Un camino que empieza por «//» volvería a leerse como otro sitio
+  if (u.origin !== base || u.pathname.startsWith("//") || ["/entrar", "/crear-cuenta"].includes(u.pathname)) return "/";
+  return u.pathname + u.search;
 }

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Pone en el núcleo una copia de la base del programa principal y reentrena el modelo. REEMPLAZA lo que el núcleo tenga.
+# Pone en el núcleo una copia de la base del programa principal y reentrena el modelo. REEMPLAZA todo lo que el núcleo
+# tenga, también las apuestas y la banca que los usuarios hayan guardado aquí. Las cuentas no: están en ms-usuarios.
+# Si la copia no sirve, no toca nada: la carga en una base nueva y solo al final cambia una por otra.
 # No copia usuarios, apuestas de personas, capturas ni textos de agentes.
 #   pg_dump -Fc -f var/nucleo.dump <dirección de la base del programa principal>
 #   infra/cargar-nucleo.sh var/nucleo.dump
@@ -10,14 +12,20 @@ DC=(docker compose -f infra/docker-compose.yml --env-file .env)
 PRIVADAS='app_user|user_bet|user_bet_leg|odds_capture|pick_review|review_vote|ai_note'
 
 "${DC[@]}" up -d --wait nucleo-db
-"${DC[@]}" stop nucleo nucleo-worker
 "${DC[@]}" exec -T nucleo-db sh -c 'cat > /tmp/copia.dump' < "$COPIA"
 "${DC[@]}" exec -T nucleo-db sh -c "
   set -e
-  dropdb -U nucleo --if-exists --force nucleo_db && createdb -U nucleo nucleo_db
-  pg_restore -l /tmp/copia.dump | grep -vE ' TABLE DATA public ($PRIVADAS) ' > /tmp/lista
-  pg_restore -U nucleo -d nucleo_db --no-owner --no-acl -L /tmp/lista /tmp/copia.dump
-  rm /tmp/copia.dump /tmp/lista
+  trap 'rm -f /tmp/copia.dump /tmp/lista' EXIT
+  pg_restore -l /tmp/copia.dump > /tmp/lista || { echo 'Ese archivo no es una copia válida. No se ha tocado nada.' >&2; exit 1; }
+  sed -i -E '/ TABLE DATA public ($PRIVADAS) /d' /tmp/lista
+  dropdb -U nucleo --if-exists nucleo_nueva && createdb -U nucleo nucleo_nueva
+  pg_restore -U nucleo -d nucleo_nueva --no-owner --no-acl --exit-on-error -L /tmp/lista /tmp/copia.dump || {
+    dropdb -U nucleo nucleo_nueva; echo 'La copia está incompleta o dañada. No se ha tocado nada.' >&2; exit 1; }"
+"${DC[@]}" stop nucleo nucleo-worker
+"${DC[@]}" exec -T nucleo-db sh -c "
+  set -e
+  dropdb -U nucleo --if-exists --force nucleo_db
+  psql -U nucleo -d postgres -qc 'alter database nucleo_nueva rename to nucleo_db'
   psql -U nucleo -d nucleo_db -Atc \"select 'partidos: ' || count(*) from match\""
 "${DC[@]}" up -d --wait nucleo
 "${DC[@]}" exec -T nucleo apuestas train

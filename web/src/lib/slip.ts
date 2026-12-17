@@ -1,9 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { getSession } from "@/lib/session";
 
 // Cupón de Evaluar cuota: selecciones que el usuario va añadiendo, de uno o varios partidos. Se guarda en este
-// navegador para no perderlo al cambiar de página.
+// navegador para no perderlo al cambiar de página, uno por cuenta.
 
 export interface SlipLeg {
   id: string;
@@ -29,15 +30,18 @@ export interface Slip {
   bookmaker: string;
 }
 
-const KEY = "apuestas.cupon";
+const keyNow = () => `apuestas.cupon.${getSession()?.usuario.id ?? ""}`;
 const EMPTY: Slip = { legs: [], blockOdds: {}, totalOdds: "", bookmaker: "betano" };
 const listeners = new Set<() => void>();
 let cache: Slip | null = null;
+let cacheKey = "";
 
 export function getSlip(): Slip {
-  if (cache) return cache;
+  const key = keyNow();
+  if (cache && cacheKey === key) return cache;
+  cacheKey = key;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(key);
     cache = raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Slip>) } : EMPTY;
   } catch {
     cache = EMPTY;
@@ -48,8 +52,8 @@ export function getSlip(): Slip {
 export function updateSlip(change: (s: Slip) => Slip): void {
   cache = change(getSlip());
   try {
-    if (cache.legs.length) window.localStorage.setItem(KEY, JSON.stringify(cache));
-    else window.localStorage.removeItem(KEY);
+    if (cache.legs.length) window.localStorage.setItem(cacheKey, JSON.stringify(cache));
+    else window.localStorage.removeItem(cacheKey);
   } catch {
     // Sin localStorage el cupón dura mientras la página siga abierta
   }

@@ -1,6 +1,6 @@
 # Estado del proyecto universitario
 
-Última actualización: 17-12-2026. Actualízalo al terminar cada cambio.
+Última actualización: 16-12-2026. Actualízalo al terminar cada cambio.
 
 ## Dónde estamos
 
@@ -19,9 +19,16 @@
 
 - **La banca** existe ya en ms-usuarios (`PUT /me/banca`), pero el panel sigue usando la del núcleo en «Mis apuestas». Pasa a ms-usuarios en la etapa 2.
 - **La IA está apagada** (`ia_disponible=False`): las capturas y las notas de Claude dependen de la PC del dueño y no caben en un contenedor. El panel las esconde.
-- **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta.
+- **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta. El menú del panel no cambia con el rol nuevo hasta volver a entrar.
 - **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
 - **El núcleo no recibe datos nuevos de BSD** si `APUESTAS_BSD_KEY` está vacía en el `.env`. La clave del dueño comparte cupo con el programa principal.
+
+## Detalles menores por resolver
+
+De la revisión independiente del plan 1; los demás fallos que encontró están corregidos.
+
+- Los errores de cuentas y del gateway salen en español aunque el panel esté en inglés.
+- `web/.env.example` viene del programa principal y apunta a su API (`127.0.0.1:8000`). Aquí el panel se construye con Docker y no lo usa.
 
 ## Decisiones del dueño
 

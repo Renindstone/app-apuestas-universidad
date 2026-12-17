@@ -6,7 +6,7 @@ La única puerta del sistema. No tiene base de datos ni reglas de negocio: autor
 
 1. **Ruta** (`rutas.py`). La decodifica del todo y la busca en la tabla. Lo que no está responde 404, y todo lo que lleve `interno`, 403.
 2. **Autorizador** (`autorizador.py`). Si la ruta no es pública, exige `Authorization: Bearer <token>`: firma HS256, fecha y que traiga usuario y rol.
-3. **Cuenta** (`cuentas.py`). Pregunta a ms-usuarios si sigue activa y qué rol tiene, y lo recuerda 30 segundos. Si ms-usuarios no responde, vale lo último que supo o, si no, el token.
+3. **Cuenta** (`cuentas.py`). Pregunta a ms-usuarios si sigue activa y qué rol tiene, y lo recuerda 30 segundos. Si ms-usuarios no responde, vale lo último que supo o, si no, el token, y no vuelve a preguntar en 10 segundos para no hacer esperar.
 4. **Permiso**. Las rutas de administración exigen el rol ADMIN.
 5. **Reenvío** (`main.py` y `registro.py`). Elige una copia por turnos y le manda `X-Usuario-Id`, `X-Usuario-Rol` y `X-Clave-Interna`. Las que mande el cliente con esos nombres se pierden.
 

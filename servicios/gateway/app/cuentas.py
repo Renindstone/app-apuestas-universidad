@@ -7,9 +7,10 @@ from app.autorizador import Sesion, no_autorizado
 from app.errores import ErrorGateway
 
 RECUERDO_S = 30
+RECUERDO_CAIDO_S = 10  # si ms-usuarios no responde: cada pregunta son segundos de espera para quien usa el panel
 NO_EXISTE: dict = {}
 reloj = time.monotonic
-_vistas: dict[int, tuple[float, dict]] = {}  # usuario_id -> (hasta cuándo vale, cuenta)
+_vistas: dict[int, tuple[float, dict | None]] = {}  # usuario_id -> (hasta cuándo vale, cuenta; None si no se sabe)
 
 
 def olvidar() -> None:
@@ -24,7 +25,7 @@ async def vigente(sesion: Sesion, pedir: Callable[[int], Awaitable[dict | None]]
         nueva = await pedir(sesion.usuario_id)
         if nueva is not None:
             cuenta = nueva
-            _vistas[sesion.usuario_id] = (reloj() + RECUERDO_S, cuenta)
+        _vistas[sesion.usuario_id] = (reloj() + (RECUERDO_CAIDO_S if nueva is None else RECUERDO_S), cuenta)
     if cuenta is None:
         return sesion
     if not cuenta:
