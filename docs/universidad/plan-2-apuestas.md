@@ -178,7 +178,7 @@ def test_por_que_fallo_solo_de_una_perdida(api): ...                  # las dem�
 - `POST /mias` (el cuerpo que hoy manda el panel a `/bets`) → 201 `RegisteredBet`. `POST /mias/combinadas` (el de `/combos`) → 201.
 - `GET /mias?pendientes=&limite=30` → lista de `UserBet`. `GET /rendimiento?dias=` → `Performance`, con `bankroll: null` si ms-usuarios no responde.
 
-- [ ] **Pruebas que fallan:**
+- [x] **Pruebas que fallan:**
 
 ```python
 @pytest.mark.parametrize("cambio, campo", [({"odds": 1}, "odds"), ({"stake": 0}, "stake"),
@@ -199,9 +199,9 @@ def test_mis_apuestas_se_ven_con_el_nucleo_apagado(api, nucleo_caido): ...
 ```
 
   Se traen también las cifras de `test_bankroll.py`.
-- [ ] **Implementar.** La validación va antes de llamar al núcleo. Los nombres de equipos, liga, fecha y jugador se copian de la respuesta del núcleo.
-- [ ] **`README.md`** de ms-apuestas con el contrato, las tablas, las reglas y cómo probarlo.
-- [ ] **Commit:** «Mis apuestas y rendimiento en el microservicio».
+- [x] **Implementar.** La validación va antes de llamar al núcleo. Los nombres de equipos, liga, fecha y jugador se copian de la respuesta del núcleo.
+- [x] **`README.md`** de ms-apuestas con el contrato, las tablas, las reglas y cómo probarlo.
+- [x] **Commit:** «Mis apuestas y rendimiento en el microservicio».
 
 ### Tarea 6: liquidación y tareas
 

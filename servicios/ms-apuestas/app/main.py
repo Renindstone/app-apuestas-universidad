@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Header, Query, Request
 from sqlalchemy.orm import Session
 
-from app import errores, eureka, recomendaciones, servicios
+from app import errores, eureka, mias, recomendaciones, servicios
 from app.config import ajustes
 from app.modelos import Base, Sesion, motor
 
@@ -98,3 +98,26 @@ def corte(_: Yo, s: Bd, idioma: Idioma, dias: Dias = 60) -> dict:
 @app.get("/recomendaciones/{id}/fallo")
 def por_que_fallo(id: int, _: Yo, s: Bd, idioma: Idioma) -> dict:
     return recomendaciones.por_que_fallo(s, id, idioma)
+
+
+# --------------------------------------------------------------------------- las apuestas de cada usuario
+
+
+@app.post("/mias", status_code=201)
+def registrar(datos: mias.ApuestaEntrada, yo: Yo, s: Bd, idioma: Idioma) -> dict:
+    return mias.registrar(s, yo, datos, idioma)
+
+
+@app.post("/mias/combinadas", status_code=201)
+def registrar_combinada(datos: mias.CombinadaEntrada, yo: Yo, s: Bd, idioma: Idioma) -> dict:
+    return mias.registrar_combinada(s, yo, datos, idioma)
+
+
+@app.get("/mias")
+def mis_apuestas(yo: Yo, s: Bd, pendientes: bool = False, limite: Annotated[int, Query(ge=1, le=200)] = 30) -> list[dict]:
+    return mias.lista(s, yo, pendientes, limite)
+
+
+@app.get("/rendimiento")
+def rendimiento(yo: Yo, s: Bd, idioma: Idioma, dias: Dias | None = None) -> dict:
+    return mias.rendimiento(s, yo, dias, idioma)

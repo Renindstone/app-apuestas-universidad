@@ -4,6 +4,11 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+# Mensaje de los campos cuya validación hace Pydantic
+CAMPOS = {"odds": "La cuota tiene que ser un número mayor que 1.", "total_odds": "La cuota total tiene que ser un número mayor que 1.",
+          "stake": "El importe tiene que ser un número mayor que 0.", "dia": "Escribe el día como 2026-12-31.",
+          "notes": "Las notas tienen 1000 letras como mucho."}
+
 
 class ErrorApi(Exception):
     def __init__(self, estado: int, codigo: str, detalle: str, campo: str | None = None):
@@ -21,9 +26,8 @@ async def _error_api(_: Request, e: ErrorApi) -> JSONResponse:
 
 async def _dato_invalido(_: Request, e: RequestValidationError) -> JSONResponse:
     primero = e.errors()[0]
-    propio = (primero.get("ctx") or {}).get("error")  # el mensaje de nuestras validaciones
-    detalle = str(propio) if isinstance(propio, ValueError) else "Falta este dato o no es válido."
-    return respuesta(400, "DATO_INVALIDO", detalle, str(primero["loc"][-1]))
+    campo = str(primero["loc"][-1])
+    return respuesta(400, "DATO_INVALIDO", CAMPOS.get(campo, "Falta este dato o no es válido."), campo)
 
 
 def instalar(app: FastAPI) -> None:
