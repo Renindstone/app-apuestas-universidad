@@ -2,7 +2,7 @@
 
 Análisis de apuestas de fútbol antes del partido: descarga datos gratuitos, estima probabilidades con un modelo estadístico y las compara con las cuotas de las casas. Esta rama toma el programa [Popepo-Bet](https://github.com/Renindstone/Popepo-Bet), que funciona como un solo bloque, y separa tres de sus partes en microservicios.
 
-> **Estado: funcionan los tres microservicios**, con el gateway, Eureka, el núcleo y el panel. Queda el cierre: capturas y guion de la demostración. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
+> **Estado: funcionan los tres microservicios**, con el gateway, Eureka, el núcleo y el panel. Para enseñarlo en clase: [guion de la demostración](docs/universidad/demostracion.md), con capturas. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
 
 ## Las piezas
 

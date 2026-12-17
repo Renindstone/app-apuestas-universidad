@@ -4,7 +4,7 @@
 
 ## Dónde estamos
 
-**Funcionan los tres microservicios: Usuarios, Apuestas y Carga de datos**, con el gateway, Eureka, el núcleo y el panel. Son el [plan 1](plan-1-usuarios-y-gateway.md), el [plan 2](plan-2-apuestas.md) y el [plan 3](plan-3-carga-de-datos.md). Queda el cierre.
+**Funcionan los tres microservicios: Usuarios, Apuestas y Carga de datos**, con el gateway, Eureka, el núcleo y el panel. Son el [plan 1](plan-1-usuarios-y-gateway.md), el [plan 2](plan-2-apuestas.md) y el [plan 3](plan-3-carga-de-datos.md). Para la clase está el [guion de la demostración](demostracion.md), con capturas.
 
 | Etapa | Estado |
 |---|---|
@@ -13,7 +13,7 @@
 | 1. Usuarios y gateway | Terminada |
 | 2. Apuestas | Terminada |
 | 3. Carga de datos | Terminada |
-| 4. Cierre | Sin empezar |
+| 4. Cierre | Hecho el guion, para 10 minutos. Falta que el dueño diga cuánto tiempo tiene y si le piden informe o diapositivas |
 
 ## Qué conviene saber
 
@@ -64,4 +64,4 @@ De las revisiones independientes de los planes 1, 2 y 3; los demás fallos que e
 
 ## Siguiente paso
 
-Etapa 4, el cierre: capturas y guion de la demostración para la clase. Antes de empezar, hay que acordarlo con el dueño.
+Preguntar al dueño cuántos minutos tiene para exponer y si el profesor pide informe o diapositivas, y ajustar el guion. Si cambia el panel, hay que repetir las capturas de `docs/universidad/capturas/`.

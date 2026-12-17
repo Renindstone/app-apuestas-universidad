@@ -12,6 +12,7 @@ El programa **Popepo-Bet** (análisis de apuestas de fútbol, en Python) con tre
 |---|---|
 | [`docs/universidad/estado.md`](docs/universidad/estado.md) | **Siempre, lo primero.** En qué etapa está, qué decidió el dueño y qué sigue |
 | [`docs/universidad/diseno.md`](docs/universidad/diseno.md) | **Siempre.** Servicios, rutas, tablas, reglas, JWT y orden de trabajo |
+| [`docs/universidad/demostracion.md`](docs/universidad/demostracion.md) | Si cambia algo que se ve en el panel: guion y capturas para la clase |
 | `docs/universidad/plan-*.md` | El plan de la etapa en marcha, tarea por tarea |
 | `servicios/<servicio>/README.md` | El contrato de cada servicio, cuando exista. Si no coincide con el código, gana el contrato |
 | [`docs/es/arquitectura.md`](docs/es/arquitectura.md), [`docs/es/modelos.md`](docs/es/modelos.md), [`docs/es/fuentes.md`](docs/es/fuentes.md) | Cómo funciona el núcleo, heredado del programa principal |
