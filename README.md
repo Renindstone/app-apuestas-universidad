@@ -2,14 +2,14 @@
 
 Análisis de apuestas de fútbol antes del partido: descarga datos gratuitos, estima probabilidades con un modelo estadístico y las compara con las cuotas de las casas. Esta rama toma el programa [Popepo-Bet](https://github.com/Renindstone/Popepo-Bet), que funciona como un solo bloque, y separa tres de sus partes en microservicios.
 
-> **Estado: funcionan Usuarios, el gateway con JWT, Eureka y el panel.** Faltan Apuestas y Carga de datos, que de momento siguen dentro del núcleo. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
+> **Estado: funcionan Usuarios, Apuestas, el gateway con JWT, Eureka y el panel.** Falta Carga de datos, que de momento sigue dentro del núcleo. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
 
 ## Las piezas
 
 | Pieza | Puerto | Qué hace | Base de datos | ¿Hecho? |
 |---|---|---|---|---|
-| [**ms-usuarios**](servicios/ms-usuarios/README.md) | 8081 | Registro, login con JWT, perfil y administración de cuentas | `usuarios_db` | Sí |
-| **ms-apuestas** | 8083 | Apuesta del día, mis apuestas y rendimiento | `apuestas_db` | Etapa 2 |
+| [**ms-usuarios**](servicios/ms-usuarios/README.md) | 8081 | Registro, login con JWT, perfil, banca y administración de cuentas | `usuarios_db` | Sí |
+| [**ms-apuestas**](servicios/ms-apuestas/README.md) | 8083 | Apuesta del día, mis apuestas, liquidación y rendimiento | `apuestas_db` | Sí |
 | **ms-carga-datos** | 8082 | Descarga resultados, calendario, cuotas y alineaciones. Solo ADMIN | `carga_db` | Etapa 3 |
 | [API gateway](servicios/gateway/README.md) | 8080 | Única entrada: valida el JWT, comprueba el rol y enruta | No tiene | Sí |
 | [Eureka](servicios/discovery-server/README.md) | 8761 | Registro donde se apuntan los servicios | No tiene | Sí |
@@ -43,7 +43,7 @@ Con la base recién creada no hay partidos ni modelo, y la portada dice que no e
   infra/cargar-nucleo.sh var/nucleo.dump
   ```
 
-  No copia usuarios ni apuestas de nadie. **Reemplaza todo lo que tenga el núcleo**, también las apuestas y la banca que se hayan guardado aquí; las cuentas se conservan.
+  **Reemplaza todo lo que tenga el núcleo.** Las cuentas y las apuestas se conservan, porque son de otros servicios. Guardan el número de cada partido, así que usa siempre copias del mismo programa.
 
 ## Comprobarlo, mirarlo y apagarlo
 
@@ -54,7 +54,7 @@ docker compose -f infra/docker-compose.yml --env-file .env logs -f gateway   # q
 docker compose -f infra/docker-compose.yml --env-file .env down          # apagar; los datos se conservan
 ```
 
-`infra/probar.sh` crea una cuenta, comprueba los permisos, la desactiva, apaga ms-usuarios y comprueba que los partidos siguen viéndose. Deja una cuenta `prueba…` desactivada cada vez que se ejecuta. **No uses `down -v`**: borra las bases de datos.
+`infra/probar.sh` crea una cuenta, registra una apuesta, comprueba los permisos y apaga el núcleo, ms-apuestas y ms-usuarios, uno a uno, para ver que el resto sigue funcionando. Deja una cuenta `prueba…` desactivada cada vez que se ejecuta. **No uses `down -v`**: borra las bases de datos.
 
 ## Si algo falla
 
@@ -63,7 +63,7 @@ docker compose -f infra/docker-compose.yml --env-file .env down          # apaga
 | `Falta … en el .env` al encender | Falta rellenar esa clave en el `.env` |
 | `docker-credential-desktop` no se encuentra | Añade al PATH la carpeta `resources\bin` de Docker Desktop |
 | El panel dice que no hay conexión con el servidor | Mira con `ps` si el gateway está encendido |
-| «El servicio no está disponible» | Ese servicio está apagado o arrancando. En http://localhost:8761 se ve quién está registrado; al encender, espera medio minuto |
+| «… no está disponible ahora» | Ese servicio está apagado o arrancando. En http://localhost:8761 se ve quién está registrado; al encender, espera medio minuto |
 | Cambiaste `ADMIN_CLAVE` y no te deja entrar | Solo se usa la primera vez, al crear la cuenta `admin`. Después, la contraseña se cambia en «Mi cuenta» |
 | Algún contenedor se reinicia solo | Suele ser falta de memoria: comprueba los 6 GB de Docker Desktop |
 

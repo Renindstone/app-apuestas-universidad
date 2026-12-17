@@ -4,21 +4,25 @@
 
 ## Dónde estamos
 
-**Funcionan Usuarios, el gateway con JWT, Eureka, el núcleo en contenedores y el panel con cuentas.** Es el [plan 1](plan-1-usuarios-y-gateway.md) entero. La apuesta del día, mis apuestas y la descarga de datos siguen dentro del núcleo hasta las etapas 2 y 3.
+**Funcionan dos de los tres microservicios, Usuarios y Apuestas**, con el gateway, Eureka, el núcleo en contenedores y el panel. Son el [plan 1](plan-1-usuarios-y-gateway.md) y el [plan 2](plan-2-apuestas.md). La descarga de datos sigue dentro del núcleo hasta la etapa 3.
 
 | Etapa | Estado |
 |---|---|
 | Diseño | Aprobado |
 | 0. Contenedores | Terminada |
 | 1. Usuarios y gateway | Terminada |
-| 2. Apuestas | [Plan escrito](plan-2-apuestas.md), a la espera del visto bueno del dueño |
+| 2. Apuestas | Terminada |
 | 3. Carga de datos | Sin plan todavía |
 | 4. Cierre | Sin empezar |
 
 ## Qué conviene saber
 
-- **La banca** existe ya en ms-usuarios (`PUT /me/banca`), pero el panel sigue usando la del núcleo en «Mis apuestas». Pasa a ms-usuarios en la etapa 2.
-- **La IA está apagada** (`ia_disponible=False`): las capturas y las notas de Claude dependen de la PC del dueño y no caben en un contenedor. El panel las esconde.
+- **El núcleo ya no sabe de usuarios ni de apuestas.** Se borraron también las capturas, la mesa de agentes, las notas de Claude, Telegram y MCP (decisión del dueño). Siguen en el programa principal y en el historial de git, antes del commit `6f57834`.
+- **El historial de aciertos empezó de cero el 16-12-2026.**
+- **El corte** está en `x-corte` de `infra/docker-compose.yml`, y lo leen el núcleo y ms-apuestas.
+- **Si un servicio está apagado**, la primera petición espera 2 a 4 segundos y las siguientes no: se deja de preguntar durante 10.
+- **Las tablas de ms-usuarios y ms-apuestas se crean solas, pero no cambian solas:** si una tabla con datos necesita una columna nueva, hará falta Alembic.
+- **Copia de antes de quitar las apuestas del núcleo:** `var/backups/nucleo-antes-sin-apuestas.dump`, solo en la PC del dueño.
 - **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta. El menú del panel no cambia con el rol nuevo hasta volver a entrar.
 - **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
 - **El núcleo no recibe datos nuevos de BSD** si `APUESTAS_BSD_KEY` está vacía en el `.env`. La clave del dueño comparte cupo con el programa principal.
@@ -42,6 +46,7 @@ De la revisión independiente del plan 1; los demás fallos que encontró están
 | 16-12-2026 | Vistas: registro, login, perfil y una página donde el ADMIN ve las cuentas, las activa o desactiva y cambia su rol |
 | 16-12-2026 | Vive en `app-apuestas-universidad`, en una rama nueva. Es un proyecto aparte del principal |
 | 16-12-2026 | Con Eureka; el resto de lo propuesto se queda como estaba |
+| 16-12-2026 | Se borra del núcleo lo que estaba apagado (agentes, capturas, Telegram y MCP) y el historial de aciertos empieza de cero |
 
 ## La PC del dueño
 
@@ -51,6 +56,6 @@ De la revisión independiente del plan 1; los demás fallos que encontró están
 
 ## Siguiente paso
 
-1. Que el dueño apruebe el [plan 2](plan-2-apuestas.md). Hay que preguntarle por la tabla «Decisiones de este plan».
+1. Escribir el plan de la etapa 3 (Carga de datos) y que el dueño lo apruebe.
 2. Ejecutarlo tarea por tarea.
-3. Lo mismo con la etapa 3 (Carga de datos).
+3. Etapa 4: cierre, con capturas y guion de la demostración.

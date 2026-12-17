@@ -125,7 +125,7 @@ Sigue las mismas reglas que el gateway de `universidad/microservicios`:
 | Resto de `/api/futbol/**` | Núcleo | Con sesión |
 | `GET /api/estado` | El propio gateway | Público: cuántas copias de cada servicio hay en Eureka |
 
-Lo que no se usa en esta versión (`captures`, `me` y `radar/investigate` del núcleo) y lo que no está en la tabla responden 404. El núcleo conserva sus rutas en inglés, como en el programa principal. Si un servicio no responde, el gateway devuelve 503 con su nombre.
+Lo que no está en la tabla responde 404. El núcleo conserva sus rutas en inglés, como en el programa principal. Si un servicio no responde, el gateway devuelve 503 con su nombre.
 
 **JWT:** HS256, firmado por ms-usuarios con `JWT_SECRET` (32 caracteres o más) y válido 8 horas. Lleva `sub` (id), `usuario`, `rol`, `iat` y `exp`.
 
@@ -226,6 +226,8 @@ En el núcleo se queda `settle`, que decide si una apuesta ganó: necesita goles
 |---|---|
 | `GET /del-dia?dia=` | Apuesta del día y apuestas con valor |
 | `GET /historial` · `GET /contador` | Recomendaciones pasadas y aciertos |
+| `GET /corte?dias=` | Todas las que pasaron el corte, no solo la apuesta del día |
+| `GET /recomendaciones/{id}/fallo` | Qué se salió de lo esperado en una apuesta del día perdida |
 | `GET /mias` · `POST /mias` | Apuestas del usuario; registrar una |
 | `POST /mias/combinadas` | Registrar una combinada |
 | `GET /rendimiento?dias=` | Ganancia, acierto y banca actual del usuario |
@@ -240,7 +242,9 @@ El usuario sale siempre de `X-Usuario-Id`, nunca del JSON: nadie puede ver ni re
 |---|---|
 | `GET /interno/candidatas?dia=` | Cuotas del día ya evaluadas: probabilidad, valor y confianza |
 | `POST /interno/evaluaciones` | Evalúa lo que el usuario quiere registrar |
+| `POST /interno/evaluaciones/combinada` | Lo mismo, para una combinada |
 | `POST /interno/liquidaciones` | Resultado y cuota de cierre de una lista de apuestas |
+| `GET /interno/recomendacion-fallida` | La previa de un partido frente a lo que pasó |
 
 Apuestas aplica el corte (probabilidad, valor, confianza y rango de cuotas) y elige. El cálculo sigue en el modelo.
 

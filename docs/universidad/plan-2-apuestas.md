@@ -2,7 +2,7 @@
 
 > **Para agentes:** usa `superpowers:executing-plans` (o `superpowers:subagent-driven-development`) para seguirlo tarea por tarea. Las casillas marcan el avance.
 
-**Estado:** aprobado por el dueño el 16-12-2026, con las decisiones de la tabla. En marcha.
+**Estado:** aprobado por el dueño el 16-12-2026, con las decisiones de la tabla. Terminado.
 
 **Objetivo:** que la apuesta del día, mis apuestas y el rendimiento salgan de un microservicio nuevo con su propia base, y que el núcleo deje de saber de apuestas.
 
@@ -257,8 +257,8 @@ Se quedan en el núcleo `odds/evaluate`, `combos/evaluate`, `compare` y `week`.
 
 **Archivos:** modificar `infra/probar.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/universidad/estado.md` y `docs/universidad/diseno.md` (las dos rutas nuevas).
 
-- [ ] **`infra/probar.sh`** añade: registrar una apuesta (201) y verla; otra cuenta no la ve; cuota 1 da 400; apagar `nucleo` y comprobar que «mis apuestas» responde y registrar da 503; apagar `ms-apuestas` y comprobar que los partidos responden y `/api/apuestas/mias` da 503; volver a encender y esperar a que funcione.
-- [ ] **Documentos:** etapa 2 terminada, lo aprendido y el paso siguiente.
-- [ ] **Commit:** «Prueba completa con el microservicio de apuestas».
+- [x] **`infra/probar.sh`** añade: registrar una apuesta (201) y verla; otra cuenta no la ve; cuota 1 da 400; apagar `nucleo` y comprobar que «mis apuestas» responde y registrar da 503; apagar `ms-apuestas` y comprobar que los partidos responden y `/api/apuestas/mias` da 503; volver a encender y esperar a que funcione.
+- [x] **Documentos:** etapa 2 terminada, lo aprendido y el paso siguiente.
+- [x] **Commit:** «Prueba completa con el microservicio de apuestas».
 
 Al terminar: revisión independiente de toda la etapa y una pasada de arreglos, como en el plan 1.
