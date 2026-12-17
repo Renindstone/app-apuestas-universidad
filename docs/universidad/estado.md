@@ -12,7 +12,7 @@
 | 0. Contenedores | Terminada |
 | 1. Usuarios y gateway | Terminada |
 | 2. Apuestas | Terminada |
-| 3. Carga de datos | Sin plan todavía |
+| 3. Carga de datos | [Plan escrito](plan-3-carga-de-datos.md), a la espera del visto bueno del dueño |
 | 4. Cierre | Sin empezar |
 
 ## Qué conviene saber
@@ -58,6 +58,6 @@ De las revisiones independientes de los planes 1 y 2; los demás fallos que enco
 
 ## Siguiente paso
 
-1. Escribir el plan de la etapa 3 (Carga de datos) y que el dueño lo apruebe.
+1. Que el dueño apruebe el [plan 3](plan-3-carga-de-datos.md). Hay que preguntarle por la tabla «Decisiones de este plan».
 2. Ejecutarlo tarea por tarea.
 3. Etapa 4: cierre, con capturas y guion de la demostración.
