@@ -11,7 +11,7 @@
 | Diseño | Aprobado |
 | 0. Contenedores | Terminada |
 | 1. Usuarios y gateway | Terminada |
-| 2. Apuestas | Sin plan todavía |
+| 2. Apuestas | [Plan escrito](plan-2-apuestas.md), a la espera del visto bueno del dueño |
 | 3. Carga de datos | Sin plan todavía |
 | 4. Cierre | Sin empezar |
 
@@ -28,6 +28,7 @@
 De la revisión independiente del plan 1; los demás fallos que encontró están corregidos.
 
 - Los errores de cuentas y del gateway salen en español aunque el panel esté en inglés.
+- **De la descarga, para la etapa 3:** BSD manda suplentes sin identificador y el núcleo los une en un solo jugador; un partido con dos corta la descarga. En el programa principal está corregido (commit `b73ca87`); aquí no, y solo se nota si hay clave de BSD en el `.env`.
 - `web/.env.example` viene del programa principal y apunta a su API (`127.0.0.1:8000`). Aquí el panel se construye con Docker y no lo usa.
 
 ## Decisiones del dueño
@@ -50,6 +51,6 @@ De la revisión independiente del plan 1; los demás fallos que encontró están
 
 ## Siguiente paso
 
-1. Escribir el plan de la etapa 2 (Apuestas) y que el dueño lo apruebe.
+1. Que el dueño apruebe el [plan 2](plan-2-apuestas.md). Hay que preguntarle por la tabla «Decisiones de este plan».
 2. Ejecutarlo tarea por tarea.
 3. Lo mismo con la etapa 3 (Carga de datos).
