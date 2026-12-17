@@ -2,7 +2,7 @@
 
 > **Para agentes:** usa `superpowers:executing-plans` (o `superpowers:subagent-driven-development`) para seguirlo tarea por tarea. Las casillas marcan el avance.
 
-**Estado:** escrito, a la espera del visto bueno del dueño. No se programa antes.
+**Estado:** aprobado por el dueño el 16-12-2026, con las decisiones de la tabla. En marcha.
 
 **Objetivo:** que la apuesta del día, mis apuestas y el rendimiento salgan de un microservicio nuevo con su propia base, y que el núcleo deje de saber de apuestas.
 
@@ -79,10 +79,10 @@ migrations/versions/*_partido_fusionado.py   *_sin_apuestas.py
 
 Guarda la previa de cada partido (`predictions.store`), como hoy hace `generate`. No elige nada ni escribe en `pick`.
 
-- [ ] **Pruebas que fallan:** `test_candidatas_trae_solo_las_de_valor_positivo`, `test_guarda_la_previa_de_cada_partido`, `test_un_partido_que_falla_no_tumba_el_dia`, `test_sin_cuotas_de_ninguna_casa_lo_dice` (`has_odds` es `False`), `test_dia_mal_escrito_responde_400`, `test_sin_modelo_responde_503`, `test_no_escribe_en_pick`.
-- [ ] **Implementar** sacando de `picks.generate` el análisis del día a `candidates`; `generate` pasa a usarla, así las pruebas heredadas la siguen comprobando hasta la tarea 8.
-- [ ] **Comprobar:** pruebas en verde y `candidatas` del próximo sábado con partidos y apuestas, dentro del contenedor.
-- [ ] **Commit:** «El núcleo da las candidatas del día».
+- [x] **Pruebas que fallan:** `test_candidatas_trae_solo_las_de_valor_positivo`, `test_guarda_la_previa_de_cada_partido`, `test_un_partido_que_falla_no_tumba_el_dia`, `test_sin_cuotas_de_ninguna_casa_lo_dice` (`has_odds` es `False`), `test_dia_mal_escrito_responde_400`, `test_sin_modelo_responde_503`, `test_no_escribe_en_pick`.
+- [x] **Implementar** sacando de `picks.generate` el análisis del día a `candidates`; `generate` pasa a usarla, así las pruebas heredadas la siguen comprobando hasta la tarea 8.
+- [x] **Comprobar:** pruebas en verde y `candidatas` del próximo sábado con partidos y apuestas, dentro del contenedor.
+- [x] **Commit:** «El núcleo da las candidatas del día».
 
 ### Tarea 2: el núcleo evalúa, liquida y recuerda los partidos fusionados
 

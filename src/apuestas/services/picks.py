@@ -145,6 +145,57 @@ def no_pick_note(analyses: list) -> str:
     return NO_ODDS_NOTE if analyses and not any(an.bets for an in analyses) else NO_PICK_NOTE
 
 
+def _analyses(s: Session, bundle: ModelBundle, day: date) -> list[MatchAnalysis]:
+    out = []
+    for match in matches_for_day(s, day):
+        if match.status != "scheduled":
+            continue
+        try:
+            out.append(analyze(s, bundle, match))
+        except Exception:  # noqa: BLE001 - un partido raro no debe tumbar el informe del día
+            log.exception("No se pudo analizar el partido %s", match.id)
+    return out
+
+
+def _alerts(s: Session, analyses: list[MatchAnalysis], now: datetime) -> dict[int, list[dict]]:
+    try:
+        flagged = radar.flagged_now()
+        return {an.match.id: radar.alerts_for_match(s, an.match, now, flagged) for an in analyses}
+    except Exception:  # noqa: BLE001 - sin radar el informe del día sigue sirviendo
+        log.exception("No se pudieron calcular los avisos del radar")
+        return {}
+
+
+def candidates(day: date) -> dict:
+    """Los partidos del día y todas las cuotas con valor, ya evaluadas. Elegir entre ellas es de ms-apuestas."""
+    bundle = load_bundle()
+    now = datetime.now(UTC)
+    with session_scope() as s:
+        analyses = _analyses(s, bundle, day)
+        # Previa de cada partido que aún no empezó (la última antes del inicio queda para el resumen de la semana)
+        for an in analyses:
+            predictions.store(s, an, bundle, now)
+        alerts = _alerts(s, analyses, now)
+        out: dict = {"date": day.isoformat(), "has_odds": any(an.bets for an in analyses), "matches": [], "bets": [],
+                     "props_to_check": []}
+        for an in analyses:
+            mt = an.match
+            home, away = mt.home_team.name, mt.away_team.name
+            out["matches"].append({
+                "match_id": mt.id, "competition": mt.competition.code, "competition_name": mt.competition.name,
+                "kickoff_utc": mt.kickoff_utc.isoformat(),
+                "kickoff_local": mt.kickoff_utc.astimezone(get_settings().tz).strftime("%H:%M"),
+                "home": home, "away": away, "home_id": mt.home_team_id, "away_id": mt.away_team_id, "stage": an.stage,
+                "difficulty": {"home": an.difficulty["home"]["ajustada"], "away": an.difficulty["away"]["ajustada"]},
+                "1x2": an.model.summary()["1x2"], "rivalry": an.rivalry["name"] if an.rivalry else None,
+                "alerts": alerts.get(mt.id, []),
+            })
+            out["bets"] += [{**b.to_dict(), "match_id": mt.id, "label": b.label(home, away), "eligible": b.eligible,
+                             "goal_market": is_goal_market(b.market)} for b in an.bets if b.ev > 0]
+            out["props_to_check"] += [{**p, "match_id": mt.id, "match": f"{home} vs {away}"} for p in an.min_odds_props[:6]]
+    return out
+
+
 def generate(day: date | None = None, bundle: ModelBundle | None = None) -> dict:
     day = day or today_local()
     bundle = bundle or load_bundle()

@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from apuestas import __version__
-from apuestas.api import i18n, interno
+from apuestas.api import i18n, interno, interno_apuestas
 from apuestas.config import get_settings
 from apuestas.services import (
     ai_notes,
@@ -66,6 +66,7 @@ async def english(request: Request, call_next):
 
 
 app.middleware("http")(interno.solo_gateway)
+app.include_router(interno_apuestas.rutas)
 
 
 @app.exception_handler(HTTPException)
