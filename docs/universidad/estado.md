@@ -26,7 +26,7 @@
 - **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta. El menú del panel no cambia con el rol nuevo hasta volver a entrar.
 - **Entrar y Crear cuenta van centradas** y comparten el mismo ancho (`web/src/components/cuenta/Entrar.tsx`): si cambia una, cambia la otra.
 - **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
-- **El núcleo no recibe datos nuevos de BSD** si `APUESTAS_BSD_KEY` está vacía en el `.env`. La clave del dueño comparte cupo con el programa principal.
+- **BSD:** la clave del `.env` es la misma que usa el programa principal, que gasta unas 6.000 de las 7.500 peticiones diarias en bajar su historial. Aquí solo se baja lo del día y hasta 40 partidos recientes sin detalle. El historial viene de una copia.
 
 ## Detalles menores por resolver
 
@@ -35,7 +35,6 @@ De las revisiones independientes de los planes 1 y 2; los demás fallos que enco
 - Los errores de cuentas, de apuestas y del gateway, y «Combinada de 2 selecciones», salen en español aunque el panel esté en inglés.
 - «Mis apuestas» deja una transacción abierta mientras pregunta la banca. Si ms-usuarios se cuelga (no si se apaga), espera 25 segundos.
 - No se puede borrar ni corregir una apuesta registrada. El programa principal tampoco lo permite.
-- **De la descarga, para la etapa 3:** BSD manda suplentes sin identificador y el núcleo los une en un solo jugador; un partido con dos corta la descarga. En el programa principal está corregido (commit `b73ca87`); aquí no, y solo se nota si hay clave de BSD en el `.env`.
 - `web/.env.example` viene del programa principal y apunta a su API (`127.0.0.1:8000`). Aquí el panel se construye con Docker y no lo usa.
 
 ## Decisiones del dueño

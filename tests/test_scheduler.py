@@ -42,12 +42,14 @@ def test_missed_jobs_after_a_night_switched_off(state):
     assert "backfill" not in scheduler.DAILY_JOBS
 
 
-def test_the_history_leaves_requests_for_the_day():
-    """BSD deja 7.500 peticiones al día y un partido jugado son 3: el historial para antes de gastarlas."""
-    assert scheduler.BACKFILL_PER_DAY * 3 <= 6000
-    assert scheduler.backfill_limit(0) == scheduler.BACKFILL_PER_HOUR
-    assert scheduler.backfill_limit(scheduler.BACKFILL_PER_DAY - 5) == 5
-    assert scheduler.backfill_limit(scheduler.BACKFILL_PER_DAY + 40) == 0
+def test_el_historial_no_se_baja_aqui(monkeypatch):
+    """La clave de BSD es la del programa principal, que gasta 6.000 de las 7.500 peticiones diarias en su historial."""
+    from apscheduler.schedulers.blocking import BlockingScheduler
+
+    monkeypatch.setattr(BlockingScheduler, "start", lambda self: None)
+    scheduler.run()
+    assert "backfill" not in {j.id for j in scheduler._sched.get_jobs()}
+    assert scheduler.RECENT_DETAILS * 3 <= 150
 
 
 def test_preview_is_recovered_after_days_switched_off(state):

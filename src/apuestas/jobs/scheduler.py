@@ -5,7 +5,6 @@
 70, 50, 35, 20 y 10 min antes de cada partido (si aún no hay alineación confirmada): descargarla
 cada 30 min  partidos terminados (3 h tras el inicio) -> resultado y estadísticas
 cada 3 h     cuotas
-cada hora (:50)  detalles atrasados del historial, `BACKFILL_PER_HOUR` por vuelta (nada si no queda ninguno)
 lunes 04:00  niveles de almacenamiento (temporadas terminadas -> resumen y archivo)
 
 Si el equipo estuvo apagado a la hora de una tarea diaria, se ejecuta al arrancar el worker (ver `catch_up`).
@@ -143,6 +142,12 @@ def _safe(name: str, key: str | None = None, network: float | None = None):
     return deco
 
 
+# Partidos jugados sin detalle que se bajan cada mañana, del más nuevo al más viejo. El historial entero no: viene de una
+# copia (diseno.md, sección 9), y la clave de BSD es la del programa principal, que ya gasta en el suyo 6.000 de las 7.500
+# peticiones diarias
+RECENT_DETAILS = 40
+
+
 @_safe("resultados", key="results", network=NETWORK_WAIT_S)
 def job_results() -> None:
     from apuestas.models.fitting import fit_all, save_bundle, store_team_ratings
@@ -151,7 +156,7 @@ def job_results() -> None:
     pipeline.sync_leagues([cur])
     pipeline.sync_football_data([cur])
     pipeline.merge_duplicate_teams()
-    pipeline.sync_details(days_ahead=1, backfill_limit=150)
+    pipeline.sync_details(days_ahead=1, backfill_limit=RECENT_DETAILS)
     bundle = fit_all()
     save_bundle(bundle)
     store_team_ratings(bundle)
@@ -226,26 +231,6 @@ def job_odds() -> None:
     pipeline.sync_upcoming_odds()
 
 
-# El historial se baja aquí, del más nuevo al más viejo. BSD deja 7.500 peticiones al día (se renuevan a las 00:00 UTC) y
-# un partido jugado son 3: 2.000 al día dejan 1.500 para lo de hoy (próximos partidos, alineaciones y resultados). Unos
-# 14.000 en 7 días con la PC encendida. Sin nada pendiente, no hace ninguna petición
-BACKFILL_PER_HOUR = 200
-BACKFILL_PER_DAY = 2000
-
-
-def backfill_limit(done_today: int) -> int:
-    return max(0, min(BACKFILL_PER_HOUR, BACKFILL_PER_DAY - done_today))
-
-
-@_safe("historial", network=0)
-def job_backfill() -> None:
-    day = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    with session_scope() as s:
-        done = s.scalar(select(func.count()).select_from(m.Match).where(m.Match.details_fetched_at >= day))
-    if limit := backfill_limit(done):
-        pipeline.sync_details(days_ahead=0, backfill_limit=limit)
-
-
 @_safe("almacenamiento", key="storage")
 def job_storage() -> None:
     from apuestas.archive.seasons import apply_tiers
@@ -311,7 +296,6 @@ def run() -> None:
     sched.add_job(job_lineups, "cron", minute=f"*/{LINEUP_EVERY_MIN}", id="lineups")
     sched.add_job(job_post_match, "cron", minute="15,45", id="post_match")
     sched.add_job(job_odds, "cron", hour="*/3", minute=10, id="odds")
-    sched.add_job(job_backfill, "cron", minute=50, id="backfill")
     sched.add_job(catch_up, "date", run_date=datetime.now(tz) + timedelta(seconds=10), id="catch_up")
     log.info("Worker iniciado (%s). Tareas: %s", tz, [j.id for j in sched.get_jobs()])
     sched.start()

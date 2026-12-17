@@ -44,7 +44,7 @@ def steps() -> list[tuple[str, Callable[[], object]]]:
         ("Calendario y resultados", lambda: pipeline.sync_leagues([cur])),
         ("Resultados y cuotas de cierre de football-data", lambda: pipeline.sync_football_data([cur])),
         ("Equipos duplicados", pipeline.merge_duplicate_teams),
-        ("Detalles de los partidos jugados", lambda: pipeline.sync_details(days_ahead=1, backfill_limit=150)),
+        ("Detalles de los partidos jugados", lambda: pipeline.sync_details(days_ahead=1, backfill_limit=40)),
         ("Alineaciones, bajas y árbitros de los próximos partidos",
          lambda: pipeline.sync_details(days_ahead=4, backfill_limit=0, force_upcoming=True)),
         ("Cuotas de bet365 de football-data", pipeline.sync_upcoming_odds),
