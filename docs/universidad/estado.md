@@ -13,7 +13,7 @@
 | 1. Usuarios y gateway | Terminada |
 | 2. Apuestas | Terminada |
 | 3. Carga de datos | Terminada |
-| 4. Cierre | Hecho el guion, para 10 minutos. Falta que el dueño diga cuánto tiempo tiene y si le piden informe o diapositivas |
+| 4. Cierre | Hecho el guion, para los 10 minutos que tiene el dueño. Le piden un informe: está escrito en un documento suyo, fuera del repositorio. Falta que rellene la portada |
 
 ## Qué conviene saber
 
@@ -64,4 +64,4 @@ De las revisiones independientes de los planes 1, 2 y 3; los demás fallos que e
 
 ## Siguiente paso
 
-Preguntar al dueño cuántos minutos tiene para exponer y si el profesor pide informe o diapositivas, y ajustar el guion. Si cambia el panel, hay que repetir las capturas de `docs/universidad/capturas/`.
+El dueño rellena la portada del informe (curso, docente, integrantes y fecha) y ensaya la demostración una vez. Si cambia el panel, hay que repetir las capturas de `docs/universidad/capturas/`.
