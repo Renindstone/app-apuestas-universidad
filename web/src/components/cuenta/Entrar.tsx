@@ -56,7 +56,7 @@ export function Entrar() {
     enviar(() => entrar(nombre.trim(), clave));
   }
   return (
-    <div className="max-w-md pb-12">
+    <div className="mx-auto max-w-md pb-12">
       <PageTitle title={tr("Entrar", "Sign in")} sub={consulta && tr("Entra para continuar.", "Sign in to continue.")} />
       <form onSubmit={onSubmit} className="space-y-4">
         {error && <Aviso>{error.message}</Aviso>}
@@ -94,7 +94,7 @@ export function CrearCuenta() {
     });
   }
   return (
-    <div className="max-w-md pb-12">
+    <div className="mx-auto max-w-md pb-12">
       <PageTitle title={tr("Crear cuenta", "Create account")} />
       <form onSubmit={onSubmit} className="space-y-4">
         {m.general && <Aviso>{m.general}</Aviso>}

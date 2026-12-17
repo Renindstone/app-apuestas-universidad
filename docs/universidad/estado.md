@@ -24,6 +24,7 @@
 - **Las tablas de ms-usuarios y ms-apuestas se crean solas, pero no cambian solas:** si una tabla con datos necesita una columna nueva, hará falta Alembic.
 - **Copia de antes de quitar las apuestas del núcleo:** `var/backups/nucleo-antes-sin-apuestas.dump`, solo en la PC del dueño.
 - **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta. El menú del panel no cambia con el rol nuevo hasta volver a entrar.
+- **Entrar y Crear cuenta van centradas** y comparten el mismo ancho (`web/src/components/cuenta/Entrar.tsx`): si cambia una, cambia la otra.
 - **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
 - **El núcleo no recibe datos nuevos de BSD** si `APUESTAS_BSD_KEY` está vacía en el `.env`. La clave del dueño comparte cupo con el programa principal.
 
