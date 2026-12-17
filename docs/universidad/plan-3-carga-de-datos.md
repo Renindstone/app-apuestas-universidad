@@ -157,7 +157,7 @@ P = {"match_id", "bsd_id", "kickoff_utc", "stats_only", "known": partido | null}
 | `tarea` | `nombre`, `ultimo_exito` |
 | `sincronizacion` | `origen` (`manual`, `diaria`), `inicio`, `fin`, `paso`, `hechos`, `total`, `error` |
 
-- [ ] **Pruebas que fallan:** se traen, con los mismos datos, las de lectura de `tests/test_ingest_parsing.py`, `test_bsd.py`, `test_http_breaker.py`, `test_calendario.py` y las de competiciones de `test_ligas_completas.py`. Nuevas:
+- [x] **Pruebas que fallan:** se traen, con los mismos datos, las de lectura de `tests/test_ingest_parsing.py`, `test_bsd.py`, `test_http_breaker.py`, `test_calendario.py` y las de competiciones de `test_ligas_completas.py`. Nuevas:
 
 ```python
 def test_un_suplente_sin_identificar_se_deja_fuera(): ...
@@ -169,9 +169,9 @@ def test_el_tope_se_renueva_a_las_00_00_utc(red, reloj): ...    # las 19:00 de L
 def test_las_competiciones_son_las_del_nucleo(): ...            # mismos códigos e identificadores que core/competitions.py
 ```
 
-- [ ] **Implementar** copiando `football_data.py`, `bsd.py` y `http.py`, con sus clases sin nombres de FotMob. El cupo se cuenta con `ejecucion.peticiones` del día UTC. La última prueba lee el archivo del núcleo del repositorio: los servicios no comparten código, pero si una liga cambia en un lado, la prueba avisa.
-- [ ] **Comprobar:** `up --wait` y `MS-CARGA-DATOS` en Eureka.
-- [ ] **Commit:** «Microservicio de carga de datos: fuentes, base y contenedor».
+- [x] **Implementar** copiando `football_data.py`, `bsd.py` y `http.py`, con sus clases sin nombres de FotMob. El cupo se cuenta con `ejecucion.peticiones` del día UTC. La última prueba lee el archivo del núcleo del repositorio: los servicios no comparten código, pero si una liga cambia en un lado, la prueba avisa.
+- [x] **Comprobar:** `up --wait` y `MS-CARGA-DATOS` en Eureka.
+- [x] **Commit:** «Microservicio de carga de datos: fuentes, base y contenedor».
 
 ### Tarea 4: descargar y entregar
 

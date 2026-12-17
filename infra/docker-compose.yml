@@ -124,6 +124,34 @@ services:
       start_period: 15s
       retries: 6
 
+  carga-db:
+    <<: *comun
+    image: postgres:19
+    environment:
+      POSTGRES_USER: carga
+      POSTGRES_PASSWORD: ${CARGA_DB_CLAVE:?Falta CARGA_DB_CLAVE en el .env}
+      POSTGRES_DB: carga_db
+    volumes: [carga-datos:/var/lib/postgresql]
+    healthcheck: *postgres-sano
+
+  ms-carga-datos:
+    <<: *comun
+    build: ../servicios/ms-carga-datos
+    environment:
+      DATABASE_URL: postgresql+psycopg://carga:${CARGA_DB_CLAVE:?Falta CARGA_DB_CLAVE en el .env}@carga-db:5432/carga_db
+      CLAVE_INTERNA: ${CLAVE_INTERNA:?Falta CLAVE_INTERNA en el .env}
+      EUREKA_URL: http://eureka:8761/eureka
+      BSD_CLAVE: ${APUESTAS_BSD_KEY:-}
+      BSD_MAX_DIA: ${BSD_MAX_DIA:-1200}
+    volumes: [carga-var:/srv/var]
+    depends_on:
+      carga-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8082/health', timeout=3)"]
+      interval: 10s
+      start_period: 15s
+      retries: 6
+
   gateway:
     <<: *comun
     build: ../servicios/gateway
@@ -154,4 +182,6 @@ volumes:
   nucleo-datos:
   usuarios-datos:
   apuestas-datos:
+  carga-datos:
+  carga-var:
   nucleo-var:

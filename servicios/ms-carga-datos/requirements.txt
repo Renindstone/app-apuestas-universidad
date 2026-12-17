@@ -1,0 +1,9 @@
+fastapi==0.168.1
+uvicorn[standard]
+sqlalchemy>=2.0,<3
+psycopg[binary]>=3.2,<4
+pydantic-settings>=2.4,<3
+httpx>=0.28,<1
+apscheduler>=3.10,<4
+py-eureka-client==0.13.3
+tzdata

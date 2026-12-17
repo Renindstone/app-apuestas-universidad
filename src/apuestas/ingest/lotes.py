@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from apuestas.core import names
 from apuestas.core.competitions import COMPETITIONS, FULL, season_start_year
 from apuestas.db import models as m
 from apuestas.ingest import store
@@ -76,6 +77,8 @@ def guardar_calendario(s: Session, code: str, temporadas: dict[int, list[FMMatch
     for year, partidos in temporadas.items():
         season = store.get_season(s, comp, year)
         for fm in partidos:
+            if COMPETITIONS[code].national:  # «Turkey» y «Türkiye» son la misma
+                fm.home_name, fm.away_name = names.national(fm.home_name), names.national(fm.away_name)
             store.upsert_match(s, comp, season, fm, source)
     return sum(map(len, temporadas.values()))
 
