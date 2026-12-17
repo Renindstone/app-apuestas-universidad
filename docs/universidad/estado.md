@@ -33,11 +33,18 @@
 
 ## Detalles menores por resolver
 
-De las revisiones independientes de los planes 1 y 2; los demás fallos que encontraron están corregidos.
+De las revisiones independientes de los planes 1, 2 y 3; los demás fallos que encontraron están corregidos.
 
 - Los errores de cuentas, de apuestas y del gateway, y «Combinada de 2 selecciones», salen en español aunque el panel esté en inglés.
 - «Mis apuestas» deja una transacción abierta mientras pregunta la banca. Si ms-usuarios se cuelga (no si se apaga), espera 25 segundos.
 - No se puede borrar ni corregir una apuesta registrada. El programa principal tampoco lo permite.
+- Carga de datos:
+  - Si se cae solo la base del núcleo (no el núcleo), los lotes cuentan como rechazados al quinto intento y «Datos» los enseña en rojo. Casi todo se vuelve a bajar solo. Arreglo: que el núcleo responda 503 en ese caso.
+  - Si al encender la PC falla el entrenamiento, la previa de las 08:30 no se recupera en esa vuelta.
+  - Una sincronización interrumpida puede verse «en marcha» unos segundos, si otra tarea tiene el turno.
+  - «Se sincronizó hace poco…», «Ya se están descargando datos…» y los motivos de fallo salen en español con el panel en inglés.
+  - Si BSD borra un partido, el motivo que se enseña no se entiende (`'status'`).
+- Si falta una variable obligatoria al arrancar un servicio **a mano**, el error enseña las demás, claves incluidas. Con Docker Compose no pasa. Arreglo: `hide_input_in_errors=True` en cada `config.py`.
 - `web/.env.example` viene del programa principal y apunta a su API (`127.0.0.1:8000`). Aquí el panel se construye con Docker y no lo usa.
 
 ## Decisiones del dueño

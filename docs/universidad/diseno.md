@@ -284,7 +284,7 @@ Los errores de validación salen junto a su campo. El token se guarda en `sessio
 
 ## 9. Datos iniciales
 
-- **Núcleo:** se carga con una copia de la base del programa principal, sin las tablas de usuarios, apuestas ni capturas. La copia no se sube al repositorio. Sin ella, se descarga football-data desde cero en unos minutos.
+- **Núcleo:** se carga con una copia de la base del programa principal, sin las tablas de usuarios, apuestas ni capturas. La copia no se sube al repositorio. Sin ella, la primera carga baja sola 4 temporadas: con clave de BSD, en una media hora.
 - **Usuarios y Apuestas:** empiezan vacías, salvo el ADMIN.
 
 ## 10. Qué pasa si algo se cae
