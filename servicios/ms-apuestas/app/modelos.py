@@ -39,6 +39,8 @@ class Recomendacion(ConPartido, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     dia: Mapped[date] = mapped_column(Date, index=True)  # en Lima
+    local_id: Mapped[int]  # los equipos, para sus escudos
+    visitante_id: Mapped[int]
     etapa: Mapped[str] = mapped_column(String(14))  # con qué alineación se calculó
     mercado: Mapped[str] = mapped_column(String(24))
     seleccion: Mapped[str] = mapped_column(String(24))

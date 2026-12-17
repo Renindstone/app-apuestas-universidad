@@ -149,7 +149,7 @@ def test_un_mercado_que_el_modelo_no_conoce_se_evalua_sin_probabilidad(interno):
 - `GET /del-dia?dia=` (hoy si falta): de hoy en adelante, calcula; de días pasados, lee la base sin llamar a nadie.
 - `GET /historial?dias=60`, `GET /contador`, `GET /corte?dias=60`, `GET /recomendaciones/{id}/fallo`.
 
-- [ ] **Pruebas que fallan:** se traen las de `test_qualified_picks.py` y las de elección de `test_auditoria_codigo.py`, cambiando el partido por un JSON de candidatas. Además:
+- [x] **Pruebas que fallan:** se traen las de `test_qualified_picks.py` y las de elección de `test_auditoria_codigo.py`, cambiando el partido por un JSON de candidatas. Además:
 
 ```python
 def test_dos_visitas_a_la_vez_eligen_una_sola(api, nucleo):           # dos hilos contra PostgreSQL
@@ -166,8 +166,8 @@ def test_en_ingles_no_se_guardan_los_motivos_en_ingles(): ...
 def test_por_que_fallo_solo_de_una_perdida(api): ...                  # las demás, 404
 ```
 
-- [ ] **Implementar.** Primero se piden las candidatas y después se abre la base: nunca se espera a la red con un bloqueo puesto. Un `pg_advisory_xact_lock` por día evita las repetidas. Al núcleo se le pasa el idioma del panel; los motivos solo se guardan cuando vienen en español. Los cuatro avisos propios (sin apuesta, sin cuotas, retirada, cuál cuenta) se escriben en los dos idiomas.
-- [ ] **Commit:** «Apuesta del día en el microservicio».
+- [x] **Implementar.** Primero se piden las candidatas y después se abre la base: nunca se espera a la red con un bloqueo puesto. Un `pg_advisory_xact_lock` por día evita las repetidas. Al núcleo se le pasa el idioma del panel; los motivos solo se guardan cuando vienen en español. Los cuatro avisos propios (sin apuesta, sin cuotas, retirada, cuál cuenta) se escriben en los dos idiomas.
+- [x] **Commit:** «Apuesta del día en el microservicio».
 
 ### Tarea 5: mis apuestas, combinadas y rendimiento
 

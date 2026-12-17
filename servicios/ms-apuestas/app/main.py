@@ -5,12 +5,13 @@ import contextlib
 import hmac
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from sqlalchemy.orm import Session
 
-from app import errores, eureka, servicios
+from app import errores, eureka, recomendaciones, servicios
 from app.config import ajustes
 from app.modelos import Base, Sesion, motor
 
@@ -56,10 +57,44 @@ def usuario_actual(x_usuario_id: Annotated[str, Header()] = "") -> int:
     return int(x_usuario_id)
 
 
+def idioma_panel(accept_language: Annotated[str, Header()] = "") -> str:
+    return "en" if accept_language.strip().lower().startswith("en") else "es"
+
+
 Bd = Annotated[Session, Depends(sesion_bd)]
 Yo = Annotated[int, Depends(usuario_actual)]
+Idioma = Annotated[str, Depends(idioma_panel)]
+Dias = Annotated[int, Query(ge=1, le=3650)]
 
 
 @app.get("/health")
 def health() -> dict:
     return {"ok": True}
+
+
+# --------------------------------------------------------------------------- la apuesta del día
+
+
+@app.get("/del-dia")
+def del_dia(_: Yo, s: Bd, idioma: Idioma, dia: date | None = None) -> dict:
+    return recomendaciones.del_dia(s, dia, idioma)
+
+
+@app.get("/contador")
+def contador(_: Yo, s: Bd) -> dict:
+    return recomendaciones.contador(s)
+
+
+@app.get("/historial")
+def historial(_: Yo, s: Bd, dias: Dias = 60) -> dict:
+    return recomendaciones.historial(s, dias)
+
+
+@app.get("/corte")
+def corte(_: Yo, s: Bd, idioma: Idioma, dias: Dias = 60) -> dict:
+    return recomendaciones.corte(s, dias, idioma)
+
+
+@app.get("/recomendaciones/{id}/fallo")
+def por_que_fallo(id: int, _: Yo, s: Bd, idioma: Idioma) -> dict:
+    return recomendaciones.por_que_fallo(s, id, idioma)
