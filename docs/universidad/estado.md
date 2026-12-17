@@ -1,19 +1,27 @@
 # Estado del proyecto universitario
 
-Última actualización: 16-12-2026. Actualízalo al terminar cada cambio.
+Última actualización: 17-12-2026. Actualízalo al terminar cada cambio.
 
 ## Dónde estamos
 
-**Diseño aprobado con Eureka** ([diseno.md](diseno.md)) y **plan de las etapas 0 y 1 escrito, a la espera de su visto bueno** ([plan-1-usuarios-y-gateway.md](plan-1-usuarios-y-gateway.md)). La rama contiene el programa principal tal como estaba en `Popepo-Bet` v0.11.0 (commit `e9d9cb7`) y estos documentos. **Aún no existe ningún microservicio, ni `servicios/` ni `infra/`.**
+**Funcionan Usuarios, el gateway con JWT, Eureka, el núcleo en contenedores y el panel con cuentas.** Es el [plan 1](plan-1-usuarios-y-gateway.md) entero. La apuesta del día, mis apuestas y la descarga de datos siguen dentro del núcleo hasta las etapas 2 y 3.
 
 | Etapa | Estado |
 |---|---|
 | Diseño | Aprobado |
-| 0. Contenedores | Planificada |
-| 1. Usuarios y gateway | Planificada |
+| 0. Contenedores | Terminada |
+| 1. Usuarios y gateway | Terminada |
 | 2. Apuestas | Sin plan todavía |
 | 3. Carga de datos | Sin plan todavía |
 | 4. Cierre | Sin empezar |
+
+## Qué conviene saber
+
+- **La banca** existe ya en ms-usuarios (`PUT /me/banca`), pero el panel sigue usando la del núcleo en «Mis apuestas». Pasa a ms-usuarios en la etapa 2.
+- **La IA está apagada** (`ia_disponible=False`): las capturas y las notas de Claude dependen de la PC del dueño y no caben en un contenedor. El panel las esconde.
+- **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta.
+- **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
+- **El núcleo no recibe datos nuevos de BSD** si `APUESTAS_BSD_KEY` está vacía en el `.env`. La clave del dueño comparte cupo con el programa principal.
 
 ## Decisiones del dueño
 
@@ -31,10 +39,10 @@
 
 - Docker Desktop 4.103.0 **con el motor Docker VMM**: WSL está deshabilitado y no hace falta. Comprobado el 16-12-2026: descarga imágenes, abre puertos y sale a internet.
 - Está en `%LOCALAPPDATA%\Programs\DockerDesktop`. Si una terminal no encuentra `docker-credential-desktop`, falta en el PATH su carpeta `resources\bin`.
-- Su máquina virtual viene con 2 GB de memoria. Hay que subirla a 6 GB (tarea 1 del plan).
+- Su máquina virtual viene con 2 GB de memoria; está subida a 6 GB.
 
 ## Siguiente paso
 
-1. El dueño da el visto bueno al plan 1.
+1. Escribir el plan de la etapa 2 (Apuestas) y que el dueño lo apruebe.
 2. Ejecutarlo tarea por tarea.
-3. Escribir el plan de la etapa 2 (Apuestas).
+3. Lo mismo con la etapa 3 (Carga de datos).

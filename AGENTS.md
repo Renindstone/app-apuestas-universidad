@@ -62,10 +62,30 @@ El dueño vive en Perú y escribe en español: respóndele en español sencillo.
 
 ## Comandos
 
-Aún no hay servicios ni contenedores. Cuando existan:
+Todo desde la raíz, en Git Bash. En la PC del dueño, primero el PATH de Docker:
 
 ```bash
-docker compose -f infra/docker-compose.yml --env-file .env up -d --build
+export PATH="$(cygpath -u "$LOCALAPPDATA")/Programs/DockerDesktop/resources/bin:$PATH"
+DC="docker compose -f infra/docker-compose.yml --env-file .env"
+$DC up -d --build --wait            # encender todo; con un nombre al final, solo ese servicio
+$DC logs --tail 50 gateway          # registros de un servicio
+infra/probar.sh                     # prueba completa con todo encendido
 ```
 
-Pruebas del núcleo: crea un entorno con Python 3.14, `pip install -e ".[dev]"` y ejecuta `pytest`. Unas pocas necesitan PostgreSQL.
+Pruebas, con un entorno de Python 3.14 en `.venv` (`pip install -e ".[dev]"` y los `requirements.txt` de cada servicio):
+
+| Qué | Cómo |
+|---|---|
+| ms-usuarios | `cd servicios/ms-usuarios && ../../.venv/Scripts/python -m pytest` |
+| gateway | `cd servicios/gateway && ../../.venv/Scripts/python -m pytest` |
+| Núcleo | `.venv/Scripts/python -m pytest`, con `APUESTAS_DATABASE_URL` apuntando a un PostgreSQL de pruebas, **nunca al 5433** |
+| Panel | `cd web && npm run lint && npm run build` |
+
+## Dónde está cada cosa
+
+- **Añadir o proteger una ruta:** `servicios/gateway/app/rutas.py` (la `TABLA`). Lo que no está en la tabla no sale.
+- **Quién puede pasar:** `servicios/gateway/app/autorizador.py` (token) y `cuentas.py` (cuenta activa y rol, recordados 30 segundos).
+- **Cómo se encuentra un servicio:** `servicios/gateway/app/registro.py` pregunta a Eureka cada 5 segundos.
+- **Cuentas y contraseñas:** `servicios/ms-usuarios/app/`.
+- **La puerta del núcleo:** `src/apuestas/api/interno.py`.
+- **La sesión en el panel:** `web/src/lib/session.ts`, `web/src/lib/api.ts` y `web/src/components/ConSesion.tsx`.

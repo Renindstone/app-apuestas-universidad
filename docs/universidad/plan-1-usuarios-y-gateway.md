@@ -244,7 +244,7 @@ Antes de escribir: leer `web/AGENTS.md` y seguir la skill `disenio-panel`. Los t
 
 **Archivos:** crear `infra/probar.sh`; modificar `README.md`, `AGENTS.md` y `docs/universidad/estado.md`.
 
-- [ ] **`infra/probar.sh`** recorre, con todo encendido, y se detiene en el primer fallo: registro → login → `/me` → partidos con token (200) y sin token (401) → `/api/usuarios` como apostador (403) y como ADMIN (200) → desactivar y comprobar el 403 en menos de 35 s → apagar `ms-usuarios` y comprobar que los partidos responden y el login da 503 → volver a encenderlo y esperar a que el login funcione.
-- [ ] **README:** cómo encenderlo, entrar como ADMIN, apagarlo y qué hacer si algo falla.
-- [ ] **Estado:** etapas 0 y 1 terminadas, lo aprendido y el paso siguiente.
-- [ ] **Commit:** «Prueba completa de usuarios y gateway».
+- [x] **`infra/probar.sh`** recorre, con todo encendido, y se detiene en el primer fallo: registro → login → `/me` → partidos con token (200) y sin token (401) → `/api/usuarios` como apostador (403) y como ADMIN (200) → desactivar y comprobar el 403 en menos de 35 s → apagar `ms-usuarios` y comprobar que los partidos responden y el login da 503 → volver a encenderlo y esperar a que el login funcione.
+- [x] **README:** cómo encenderlo, entrar como ADMIN, apagarlo y qué hacer si algo falla.
+- [x] **Estado:** etapas 0 y 1 terminadas, lo aprendido y el paso siguiente.
+- [x] **Commit:** «Prueba completa de usuarios y gateway».
