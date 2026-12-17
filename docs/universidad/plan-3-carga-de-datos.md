@@ -182,7 +182,7 @@ def test_las_competiciones_son_las_del_nucleo(): ...            # mismos código
 - `descargas.calendarios(años)`, `resultados(años)`, `cuotas()`, `detalles(partidos, caduca)`. Cada una abre su `ejecucion`, guarda sus lotes y devuelve las filas. No hablan con el núcleo.
 - `entrega.entregar() -> dict` (`{"entregados", "rechazados", "pendientes"}`).
 
-- [ ] **Pruebas que fallan:**
+- [x] **Pruebas que fallan:**
 
 ```python
 def test_el_nucleo_apagado_deja_los_lotes_en_espera_y_luego_llegan_en_orden(nucleo):
@@ -201,8 +201,8 @@ def test_los_entregados_se_borran_a_los_7_dias_y_los_de_error_se_quedan(reloj): 
 def test_sin_clave_de_bsd_solo_se_baja_football_data(): ...
 ```
 
-- [ ] **Implementar.** Se entrega al terminar cada descarga y, si queda algo, cada minuto. Un candado de PostgreSQL evita que dos copias entreguen a la vez. Al primer fallo de conexión se para: el orden importa, porque un detalle necesita que su partido exista. Tiempo de espera por lote: 120 segundos.
-- [ ] **Commit:** «Las descargas se guardan como lotes y se entregan al núcleo».
+- [x] **Implementar.** Se entrega al terminar cada descarga y, si queda algo, cada minuto. Un candado de PostgreSQL evita que dos copias entreguen a la vez. Al primer fallo de conexión se para: el orden importa, porque un detalle necesita que su partido exista. Tiempo de espera por lote: 120 segundos.
+- [x] **Commit:** «Las descargas se guardan como lotes y se entregan al núcleo».
 
 ### Tarea 5: sincronizar, horario y rutas
 

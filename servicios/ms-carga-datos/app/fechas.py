@@ -20,3 +20,9 @@ def limites(dia: date) -> tuple[datetime, datetime]:
 
 def local(momento: datetime) -> str:
     return momento.astimezone(LIMA).strftime("%Y-%m-%d %H:%M")
+
+
+def temporada_actual() -> int:
+    """Las temporadas europeas empiezan en julio: en diciembre de 2026, la 2026."""
+    hoy = dia_de(ahora())
+    return hoy.year if hoy.month >= 7 else hoy.year - 1

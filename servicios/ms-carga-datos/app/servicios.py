@@ -87,7 +87,7 @@ def llamar(servicio: str, metodo: str, ruta: str, *, idioma: str | None = None, 
         except (ValueError, KeyError, TypeError):
             pass
         log.error("%s respondió %s a %s %s", servicio, r.status_code, metodo, ruta)
-        raise _caido(servicio)
+        raise ErrorApi(502, "ERROR_DEL_SERVICIO", f"{servicio} falló al procesarlo.")
     if copias:
         _caidos[servicio] = reloj() + RECUERDO_CAIDO_S
     raise _caido(servicio)
