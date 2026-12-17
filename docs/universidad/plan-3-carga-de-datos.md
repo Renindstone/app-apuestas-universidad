@@ -134,10 +134,10 @@ P = {"match_id", "bsd_id", "kickoff_utc", "stats_only", "known": partido | null}
   `upcoming`: empiezan en `dias` días. `played`: jugados hace más de 3 horas, sin detalle o con uno anterior al final, del más nuevo al más viejo. `lineups`: empiezan en menos de 75 minutos, sin alineación confirmada. `known` evita volver a pedir un partido que ya tiene resultado.
 - `POST /interno/carga/entrenamiento` → `{"model_as_of", "merged_teams", "archived"}`. Une los equipos repetidos, entrena, guarda los ratings, baja los escudos de los próximos 10 días y, los lunes, hace el mantenimiento de temporadas. 409 si ya hay uno en marcha.
 
-- [ ] **Pruebas que fallan:** `test_pendientes_separa_proximos_jugados_y_alineaciones`, `test_las_copas_menores_van_solo_con_estadisticas`, `test_known_lleva_el_resultado_que_ya_se_sabe`, `test_con_el_nucleo_vacio_pide_cuatro_temporadas`, `test_entrenar_une_equipos_y_actualiza_el_modelo`, `test_entrenar_dos_veces_a_la_vez_responde_409`, `test_el_mantenimiento_solo_los_lunes`, `test_sin_partidos_para_entrenar_responde_400`, `test_las_alineaciones_viejas_caducan_aunque_nadie_descargue` (a las 48 horas; las bajas, a los 7 días).
-- [ ] **Implementar.** La caducidad (`store.expire_stale`) pasa a hacerse al calcular las candidatas del día, que ms-apuestas pide a diario: así no depende de que ms-carga-datos esté encendido.
-- [ ] **Comprobar** dentro del contenedor: medido hoy, unir equipos tarda 2 segundos y entrenar, 3.
-- [ ] **Commit:** «El núcleo dice qué datos faltan y entrena cuando se lo piden».
+- [x] **Pruebas que fallan:** `test_pendientes_separa_proximos_jugados_y_alineaciones`, `test_las_copas_menores_van_solo_con_estadisticas`, `test_known_lleva_el_resultado_que_ya_se_sabe`, `test_con_el_nucleo_vacio_pide_cuatro_temporadas`, `test_entrenar_une_equipos_y_actualiza_el_modelo`, `test_entrenar_dos_veces_a_la_vez_responde_409`, `test_el_mantenimiento_solo_los_lunes`, `test_sin_partidos_para_entrenar_responde_400`, `test_las_alineaciones_viejas_caducan_aunque_nadie_descargue` (a las 48 horas; las bajas, a los 7 días).
+- [x] **Implementar.** La caducidad (`store.expire_stale`) pasa a hacerse al calcular las candidatas del día, que ms-apuestas pide a diario: así no depende de que ms-carga-datos esté encendido.
+- [x] **Comprobar** dentro del contenedor: medido hoy, unir equipos tarda 2 segundos y entrenar, 3.
+- [x] **Commit:** «El núcleo dice qué datos faltan y entrena cuando se lo piden».
 
 ### Tarea 3: ms-carga-datos arranca, con sus fuentes
 

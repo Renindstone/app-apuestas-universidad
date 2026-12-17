@@ -4,12 +4,27 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+import logging
+import threading
+from dataclasses import asdict
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import ValidationError
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
 
+from apuestas.archive import seasons
+from apuestas.config import get_settings
+from apuestas.core.competitions import COMPETITIONS, season_start_year
+from apuestas.db import models as m
 from apuestas.db.session import session_scope
-from apuestas.ingest import lotes
+from apuestas.ingest import dedupe, lotes, store
+from apuestas.models import fitting
+from apuestas.services import queries
 
+log = logging.getLogger(__name__)
 rutas = APIRouter(prefix="/interno/carga")
 
 
@@ -25,3 +40,90 @@ def recibir(lote: lotes.Lote) -> dict:
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"rows": filas or 0, "repeated": filas is None}
+
+
+# --------------------------------------------------------------------------- qué falta por bajar
+
+
+# De las competiciones completas, todo; de las copas menores, solo lo jugado y sin alineaciones (sus onces rotados cambiarían
+# el once típico); de los torneos de selecciones, lo jugado con sus alineaciones
+COMPLETAS = [c.code for c in COMPETITIONS.values() if c.tier == "full"]
+CON_DETALLE = [*COMPLETAS, *(c.code for c in COMPETITIONS.values() if c.tier == "light" and c.fotmob_stats)]
+TERMINADO = timedelta(hours=3)  # desde el inicio
+ALINEACIONES = timedelta(minutes=75)
+
+
+def _pendiente(s: Session, mt: m.Match) -> dict:
+    cdef = COMPETITIONS[mt.competition.code]
+    sabido = store.played(s, mt, "bsd")
+    return {"match_id": mt.id, "bsd_id": mt.bsd_id, "kickoff_utc": mt.kickoff_utc.isoformat(),
+            "stats_only": cdef.tier != "full" and not cdef.national, "known": sabido and asdict(sabido)}
+
+
+def hay_partidos(s: Session) -> bool:
+    return s.scalar(select(m.Match.id).where(m.Match.status == "finished").limit(1)) is not None
+
+
+@rutas.get("/pendientes")
+def pendientes(dias: Annotated[int, Query(ge=1, le=14)] = 4, limite: Annotated[int, Query(ge=0, le=200)] = 40) -> dict:
+    """Temporadas sin resultados y partidos que necesitan su detalle."""
+    ahora = datetime.now(UTC)
+    actual = season_start_year(ahora.date())
+    with session_scope() as s:
+        def buscar(ligas: list[str], *donde, orden=m.Match.kickoff_utc, tope: int | None = None) -> list[dict]:
+            return [_pendiente(s, mt) for mt in s.scalars(
+                select(m.Match).join(m.Competition, m.Competition.id == m.Match.competition_id)
+                .where(m.Competition.code.in_(ligas), m.Match.bsd_id.is_not(None), *donde).order_by(orden).limit(tope))]
+
+        por_jugar = (m.Match.status == "scheduled", m.Match.kickoff_utc >= ahora - TERMINADO)
+        hay_historial = s.scalar(select(m.Match.id).join(m.Season).where(
+            m.Match.status == "finished", m.Season.start_year < actual).limit(1)) is not None
+        return {
+            "seasons": [actual] if hay_historial else list(range(actual - get_settings().history_seasons, actual + 1)),
+            "upcoming": buscar(COMPLETAS, *por_jugar, m.Match.kickoff_utc <= ahora + timedelta(days=dias)),
+            "played": buscar(CON_DETALLE, m.Match.kickoff_utc < ahora - TERMINADO, m.Match.status.in_(["finished", "scheduled"]),
+                             or_(m.Match.details_fetched_at.is_(None), m.Match.details_fetched_at < m.Match.kickoff_utc + timedelta(hours=2)),
+                             orden=m.Match.kickoff_utc.desc(), tope=limite),
+            "lineups": buscar(COMPLETAS, m.Match.status == "scheduled", m.Match.kickoff_utc >= ahora, m.Match.kickoff_utc <= ahora + ALINEACIONES,
+                              or_(m.Match.lineup_status.is_(None), m.Match.lineup_status != "confirmed")),
+        }
+
+
+# --------------------------------------------------------------------------- entrenar
+
+
+_entrenando = threading.Lock()
+
+
+def hoy() -> date:
+    return datetime.now(get_settings().tz).date()
+
+
+def _sin_parar(nombre: str, fn) -> dict:
+    """Lo que acompaña al entrenamiento: si falla, el modelo nuevo vale igual."""
+    try:
+        return fn() or {}
+    except Exception:  # noqa: BLE001
+        log.exception("Falló: %s", nombre)
+        return {}
+
+
+@rutas.post("/entrenamiento")
+def entrenar() -> dict:
+    """Une los equipos repetidos, entrena y deja listos los escudos. Los lunes, además, guarda aparte las temporadas viejas."""
+    if not _entrenando.acquire(blocking=False):
+        raise HTTPException(409, "Ya hay un entrenamiento en marcha.")
+    try:
+        with session_scope() as s:
+            if not hay_partidos(s):
+                raise HTTPException(400, "Aún no hay partidos con los que entrenar.")
+            unidos = dedupe.merge_safe(s)
+        modelo = fitting.fit_all()
+        fitting.save_bundle(modelo)
+        fitting.store_team_ratings(modelo)
+        log.info("Modelo actualizado a %s; %d equipos repetidos unidos", modelo.as_of, len(unidos))
+        _sin_parar("escudos", lambda: {"n": queries.warm_team_logos()})
+        guardadas = _sin_parar("temporadas", seasons.apply_tiers) if hoy().weekday() == 0 else {}
+        return {"model_as_of": modelo.as_of.isoformat(), "merged_teams": len(unidos), "archived": len(guardadas)}
+    finally:
+        _entrenando.release()

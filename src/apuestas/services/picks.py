@@ -12,6 +12,7 @@ from apuestas.config import get_settings
 from apuestas.core.competitions import FULL
 from apuestas.db import models as m
 from apuestas.db.session import session_scope
+from apuestas.ingest import store
 from apuestas.models.fitting import ModelBundle, load_bundle
 from apuestas.services import predictions, radar
 from apuestas.services.analysis import (
@@ -85,6 +86,8 @@ def candidates(day: date) -> dict:
     bundle = load_bundle()
     now = datetime.now(UTC)
     with session_scope() as s:
+        # Aquí, y no al descargar: si ms-carga-datos está apagado, lo viejo también tiene que dejar de contar
+        store.expire_stale(s)
         analyses = _analyses(s, bundle, day)
         # Previa de cada partido que aún no empezó (la última antes del inicio queda para el resumen de la semana)
         for an in analyses:
