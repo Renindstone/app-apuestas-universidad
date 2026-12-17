@@ -183,3 +183,8 @@ def test_una_pagina_de_mantenimiento_no_pasa_por_una_temporada_vacia(red, conten
         football_data.temporada("E0", 2024, actual=False)
     red.contesta = staticmethod(lambda r: httpx.Response(200, content=b"Div,Date,Time,HomeTeam,AwayTeam\nE0,21/08/2024,20:00,Arsenal,Chelsea\n"))
     assert len(football_data.temporada("E0", 2024, actual=False)) == 1
+
+
+def test_un_partido_que_bsd_borro_se_dice_claro():
+    with pytest.raises(ValueError, match="BSD ya no tiene ese partido"):  # sin preparar nada, todo es 404
+        bsd.detalle(1, None, 0)

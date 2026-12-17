@@ -167,6 +167,7 @@ def rendimiento(s: Session, usuario_id: int, dias: int | None, idioma: str) -> d
 
 def banca(s: Session, usuario_id: int, idioma: str) -> dict | None:
     """La banca que el usuario guarda en ms-usuarios, con lo ganado y perdido aquí. None si ese servicio no responde."""
+    s.commit()  # no se espera a la red con una transacción abierta
     try:
         u = servicios.llamar(servicios.USUARIOS, "GET", f"/interno/usuarios/{usuario_id}")
     except ErrorApi:

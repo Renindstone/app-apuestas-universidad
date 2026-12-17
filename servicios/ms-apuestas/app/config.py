@@ -3,12 +3,14 @@
 from zoneinfo import ZoneInfo
 
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LIMA = ZoneInfo("America/Lima")
 
 
 class Ajustes(BaseSettings):
+    model_config = SettingsConfigDict(hide_input_in_errors=True)  # el error de arranque no enseña las claves
+
     database_url: str
     clave_interna: str = Field(min_length=1)
     eureka_url: str = ""  # vacía: no se registra (pruebas)

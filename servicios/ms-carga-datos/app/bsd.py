@@ -105,6 +105,8 @@ def _places(positions: list[str | None], formation: str | None) -> list[tuple[fl
 def detalle(match_id: int, known: FMMatch | None = None, ttl: float | None = 900, stats_only: bool = False) -> FMDetails:
     """`known`: el partido ya jugado, como lo dio el calendario. `stats_only`: sin alineaciones, bajas ni jugadores."""
     event = {} if known else _get(f"/events/{match_id}/", 0)
+    if not (known or event):
+        raise ValueError("BSD ya no tiene ese partido")
     fm = known or parse_match(event)
     done = fm.status == "finished"
     det = FMDetails(

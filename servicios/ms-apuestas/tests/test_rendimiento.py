@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from app import fechas
+from app import fechas, mias
 from app.modelos import Apuesta, Sesion
 from conftest import ANA
 
@@ -91,3 +91,12 @@ def test_rendimiento_total_y_por_grupos(api, falsos, reloj):
 def test_sin_apuestas_no_hay_porcentajes(api, falsos, reloj):
     banca(falsos, 500.0)
     assert ver(api)["total"] == {"bets": 0, "staked": 0, "profit": 0, "roi": None, "hit_rate": None, "avg_odds": None, "avg_clv": None}
+
+
+def test_no_se_espera_a_ms_usuarios_con_la_base_ocupada(falsos, reloj):
+    """Si ese servicio se cuelga, la conexión a la base no se queda cogida."""
+    abierta = []
+    with Sesion() as s:
+        falsos.respuestas["MS-USUARIOS", "/interno/usuarios/1"] = lambda _d: abierta.append(s.in_transaction()) or {"banca": 100.0, "moneda": "PEN"}
+        mias.rendimiento(s, 1, None, "es")
+    assert abierta == [False]

@@ -15,6 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
 
 from apuestas import __version__
 from apuestas.api import i18n, interno, interno_apuestas, interno_carga
@@ -65,6 +66,13 @@ async def errores(_: Request, exc: HTTPException) -> Response:
 async def dato_invalido(_: Request, exc: RequestValidationError) -> Response:
     campos = ", ".join(str(e["loc"][-1]) for e in exc.errors())
     return interno.error(400, "DATO_INVALIDO", f"Revisa estos datos: {campos}.")
+
+
+@app.exception_handler(OperationalError)
+async def sin_base(request: Request, exc: OperationalError) -> Response:
+    """La base está apagada o arrancando: es pasajero, y ms-carga-datos guarda sus lotes y los repite."""
+    log.error("Sin base de datos en %s %s: %s", request.method, request.url.path, exc.orig)
+    return interno.error(503, "SERVICIO_NO_DISPONIBLE", "La base de datos no está disponible ahora. Vuelve a probar en un momento.")
 
 
 def _wrap(fn, *args, **kwargs):

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import BackgroundTasks
+from sqlalchemy.exc import OperationalError
 from test_lotes import AHORA, JUGADO, calendario, detalle, enviar, fila, interno, partido, resultados, s  # noqa: F401
 
 from apuestas.api import interno_carga
@@ -194,3 +195,13 @@ def test_las_alineaciones_viejas_caducan_aunque_nadie_descargue(interno, s, monk
     picks.candidates(store.datetime.now(UTC).date())
     s.expire_all()
     assert mt.lineup_status is None and s.query(m.Lineup).count() == 0 and s.query(m.Availability).filter(m.Availability.active).count() == 0
+
+
+def test_sin_su_base_el_nucleo_dice_que_no_esta_disponible(interno, monkeypatch):  # noqa: F811
+    """Con un 500, ms-carga-datos daría por rechazados lotes que están bien."""
+    def caida(*_):
+        raise OperationalError("select 1", {}, Exception("la base no contesta"))
+
+    monkeypatch.setattr(interno_carga.lotes, "aplicar", caida)
+    r = interno.post("/interno/carga/lotes", json=calendario(partido()))
+    assert (r.status_code, r.json()["error"]) == (503, "SERVICIO_NO_DISPONIBLE")
