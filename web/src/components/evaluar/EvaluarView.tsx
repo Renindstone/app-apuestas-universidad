@@ -13,7 +13,7 @@ import { COMPETITIONS, competitionName, money, odds, pct, signedPct, splitMatch,
 import { tr } from "@/lib/i18n";
 import { betLabel, bookmakerName, marketOptions, type MarketOption, selectionsFor } from "@/lib/markets";
 import { addLeg, updateSlip, useSlip } from "@/lib/slip";
-import type { BookOdd, Evaluation, MatchAnalysis, MatchSummary, Performance, RegisteredBet } from "@/lib/types";
+import type { Bankroll, BookOdd, Evaluation, MatchAnalysis, MatchSummary, Performance, RegisteredBet } from "@/lib/types";
 
 /** "ou_cards_home" → mercado base "ou_cards" y ámbito "home" */
 function parseMarket(raw: string | null): { base: MarketOption; scope: "" | "home" | "away" } {
@@ -568,9 +568,9 @@ function Resultado({ r, matchId, player }: { r: Evaluation; matchId: string; pla
 }
 
 function Registrar({ r, matchId, player }: { r: Evaluation; matchId: string; player: string | null }) {
-  const perf = useApi<Performance>("/performance");
-  const currency = perf.data?.bankroll.currency ?? "PEN";
-  const bankroll = perf.data?.bankroll.bankroll;
+  const perf = useApi<Performance>("/api/apuestas/rendimiento");
+  const currency = perf.data?.bankroll?.currency ?? "PEN";
+  const bankroll = perf.data?.bankroll?.bankroll;
   const suggested = bankroll && r.stake_pct > 0 ? Math.round(bankroll * r.stake_pct * 100) / 100 : null;
   const [stake, setStake] = useState("");
   const [notes, setNotes] = useState("");
@@ -584,7 +584,7 @@ function Registrar({ r, matchId, player }: { r: Evaluation; matchId: string; pla
     setBusy(true);
     setError(null);
     try {
-      const res = await post<RegisteredBet>("/bets", {
+      const res = await post<RegisteredBet>("/api/apuestas/mias", {
         match: matchId,
         market: r.market,
         selection: r.selection,
@@ -610,11 +610,11 @@ function Registrar({ r, matchId, player }: { r: Evaluation; matchId: string; pla
       <div className="border-t border-regla px-5 py-5 sm:px-6">
         <p className="font-semibold">
           {tr(
-            `Apuesta registrada (n.º ${done.bet_id}): ${money(done.stake, done.bankroll.currency)} a ${odds(done.odds)}.`,
-            `Bet saved (no. ${done.bet_id}): ${money(done.stake, done.bankroll.currency)} at ${odds(done.odds)}.`,
+            `Apuesta registrada (n.º ${done.bet_id}): ${money(done.stake, currency)} a ${odds(done.odds)}.`,
+            `Bet saved (no. ${done.bet_id}): ${money(done.stake, currency)} at ${odds(done.odds)}.`,
           )}
         </p>
-        <Banca b={done.bankroll} />
+        {done.bankroll && <Banca b={done.bankroll} />}
         <Link href="/rendimiento" className="mt-2 inline-flex min-h-10 items-center font-semibold text-boli underline underline-offset-4">
           {tr("Ver mis apuestas", "See my bets")}
         </Link>
@@ -695,7 +695,7 @@ function Registrar({ r, matchId, player }: { r: Evaluation; matchId: string; pla
   );
 }
 
-function Banca({ b, children }: { b: Performance["bankroll"]; children?: ReactNode }) {
+function Banca({ b, children }: { b: Bankroll; children?: ReactNode }) {
   return (
     <div className="mt-3 text-interfaz">
       <p className="text-grafito">

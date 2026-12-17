@@ -3,12 +3,13 @@
 import type { EChartsCoreOption } from "echarts/core";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { BancaForm } from "@/components/cuenta/BancaForm";
 import { PorQueFallo } from "@/components/PorQueFallo";
 import { baseOption, Chart, type ChartTheme, useChartTheme } from "@/components/Chart";
 import { PickRecord } from "@/components/PickRecord";
-import { Button, Empty, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
-import { put, useApi } from "@/lib/api";
+import { Empty, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
+import { useApi } from "@/lib/api";
 import {
   competitionName,
   int,
@@ -37,9 +38,9 @@ export function RendimientoView() {
   const router = useRouter();
   const pathname = usePathname();
   const days = params.get("periodo") ?? "";
-  const perf = useApi<Performance>(`/performance${days ? `?days=${days}` : ""}`);
-  const bets = useApi<UserBet[]>("/bets");
-  const history = useApi<PickHistory>("/picks/history?days=365");
+  const perf = useApi<Performance>(`/api/apuestas/rendimiento${days ? `?dias=${days}` : ""}`);
+  const bets = useApi<UserBet[]>("/api/apuestas/mias");
+  const history = useApi<PickHistory>("/api/apuestas/historial?dias=365");
 
   function setDays(v: string) {
     const next = new URLSearchParams(params.toString());
@@ -49,7 +50,7 @@ export function RendimientoView() {
   }
 
   const p = perf.data;
-  const currency = p?.bankroll.currency ?? "PEN";
+  const currency = p?.bankroll?.currency ?? "PEN";
 
   return (
     <>
@@ -90,7 +91,13 @@ export function RendimientoView() {
       ) : (
         <>
           <Resumen total={p.total} currency={currency} />
-          <Banca b={p.bankroll} onSaved={() => perf.mutate()} />
+          {p.bankroll ? (
+            <Banca b={p.bankroll} onSaved={() => perf.mutate()} />
+          ) : (
+            <Section title={tr("Banca", "Bankroll")}>
+              <Empty>{tr("La banca no está disponible ahora. Vuelve a probar en un momento.", "The bankroll isn't available right now. Try again in a moment.")}</Empty>
+            </Section>
+          )}
           <Evolucion bets={bets.data} currency={currency} />
           <Desglose p={p} currency={currency} />
         </>
@@ -136,8 +143,8 @@ export function RendimientoView() {
         id="corte"
         title={tr("Las que pasan el corte", "Bets that pass the cut")}
         intro={tr(
-          "Todas las apuestas con valor que pasaron el corte de valor, probabilidad y confianza, no solo la apuesta del día. Se guarda el último cálculo antes del partido: las que se retiraron o dejaron de pasar el corte no cuentan. Con 1 unidad por apuesta. El CLV compara la cuota tomada con la justa (sin margen) de Pinnacle unos 15 minutos antes del partido, o con el cierre de bet365: con unos cientos de apuestas dice si hay ventaja mucho antes que el ROI. Hasta el 28-10 la de Pinnacle solía ser de horas antes.",
-          "Every value bet that passed the value, probability and confidence cut, not just the bet of the day. The last calculation before kick-off is kept: those withdrawn or that stopped passing the cut do not count. Staking 1 unit per bet. CLV compares the odds taken with Pinnacle's fair (margin-free) odds about 15 minutes before kick-off, or with the bet365 closing line: with a few hundred bets it shows whether there is an edge long before ROI does. Until 28-10 the Pinnacle price was usually from hours before.",
+          "Todas las apuestas con valor que pasaron el corte de valor, probabilidad y confianza, no solo la apuesta del día. Cuentan con la cuota que se vio la primera vez, aunque después se retiraran. Con 1 unidad por apuesta. El CLV compara esa cuota con la justa (sin margen) del cierre: con unos cientos de apuestas dice si hay ventaja mucho antes que el ROI. La de cierre llega unos días después del partido.",
+          "Every value bet that passed the value, probability and confidence cut, not just the bet of the day. They count at the odds first seen, even if they were withdrawn later. Staking 1 unit per bet. CLV compares those odds with the fair (margin-free) closing odds: with a few hundred bets it shows whether there is an edge long before ROI does. The closing odds arrive a few days after the match.",
         )}
       >
         <PickRecord variant="row" source="corte" />
@@ -222,11 +229,13 @@ function Banca({ b, onSaved }: { b: Bankroll; onSaved: () => void }) {
         <div className="grid grid-cols-2 gap-x-8 gap-y-4 md:grid-cols-1">
           {editing ? (
             <BancaForm
-              b={b}
-              onDone={(saved) => {
+              banca={b.bankroll}
+              moneda={b.currency}
+              onSaved={() => {
                 setEditing(false);
-                if (saved) onSaved();
+                onSaved();
               }}
+              onCancel={() => setEditing(false)}
             />
           ) : (
             <div>
@@ -265,89 +274,6 @@ function Banca({ b, onSaved }: { b: Bankroll; onSaved: () => void }) {
         </p>
       ))}
     </Section>
-  );
-}
-
-const currencies = () => [
-  ["PEN", tr("Soles (S/)", "Soles (S/)")],
-  ["USD", tr("Dólares (US$)", "Dollars (US$)")],
-  ["EUR", tr("Euros (€)", "Euros (€)")],
-];
-
-function BancaForm({ b, onDone }: { b: Bankroll; onDone: (saved: boolean) => void }) {
-  const [amount, setAmount] = useState(String(b.bankroll));
-  const [currency, setCurrency] = useState(b.currency);
-  const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    const value = Number(amount.replace(",", "."));
-    if (!Number.isFinite(value) || value <= 0) {
-      setState({ busy: false, error: tr("Escribe un monto mayor que 0.", "Type an amount greater than 0.") });
-      return;
-    }
-    setState({ busy: true });
-    try {
-      await put("/bankroll", { bankroll: value, currency });
-      onDone(true);
-    } catch (err) {
-      setState({ busy: false, error: (err as Error).message });
-    }
-  }
-
-  return (
-    <form onSubmit={save} className="max-w-xs space-y-3" aria-label={tr("Editar banca inicial", "Edit starting bankroll")}>
-      <div>
-        <label htmlFor="banca-monto" className="mb-1 block text-nota font-semibold">
-          {tr("Banca inicial", "Starting bankroll")}
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="banca-monto"
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            autoFocus
-            value={amount}
-            onChange={(e) => {
-              setAmount(e.target.value);
-              setState({ busy: false });
-            }}
-            aria-invalid={!!state.error}
-            aria-describedby={state.error ? "banca-error" : undefined}
-            className="num h-10 min-w-0 flex-1 border border-regla bg-hoja px-3 text-tinta focus:border-boli"
-          />
-          <label htmlFor="banca-moneda" className="sr-only">
-            {tr("Moneda", "Currency")}
-          </label>
-          <select
-            id="banca-moneda"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="h-10 border border-regla bg-hoja px-2 text-tinta focus:border-boli"
-          >
-            {currencies().map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </div>
-        {state.error && (
-          <p id="banca-error" role="alert" className="mt-1 text-nota text-rojo">
-            {state.error}
-          </p>
-        )}
-      </div>
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={state.busy}>
-          {state.busy ? tr("Guardando…", "Saving…") : tr("Guardar", "Save")}
-        </Button>
-        <Button onClick={() => onDone(false)} disabled={state.busy}>
-          {tr("Cancelar", "Cancel")}
-        </Button>
-      </div>
-    </form>
   );
 }
 
@@ -653,7 +579,7 @@ function BetsWide({ rows, currency }: { rows: UserBet[]; currency: string }) {
 
 /** Las que pasaron el corte en los últimos 60 días, de la más reciente a la más antigua, con su resultado */
 function CorteHistorial() {
-  const { data, error, mutate } = useApi<QualifiedPicks>("/picks/qualified");
+  const { data, error, mutate } = useApi<QualifiedPicks>("/api/apuestas/corte");
   const [all, setAll] = useState(false);
   if (error) return <ErrorNote error={error} onRetry={() => mutate()} />;
   if (!data) return <Loading lines={3} />;

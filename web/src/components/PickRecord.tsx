@@ -18,13 +18,13 @@ function toneClass(v: number | null | undefined): string {
 const sources = () => ({
   // La apuesta del día: una por día como mucho
   dia: {
-    path: "/picks/record",
+    path: "/api/apuestas/contador",
     title: tr("Aciertos de la apuesta del día", "Bet of the day record"),
     who: tr("Todas las que eligió el sistema", "Every one the system picked"),
   },
   // Todas las que pasaron el corte de valor, probabilidad y confianza (la apuesta del día es una de ellas)
   corte: {
-    path: "/picks/qualified",
+    path: "/api/apuestas/corte",
     title: tr("Aciertos de las que pasan el corte", "Record of bets that pass the cut"),
     who: tr("Todas las que pasaron el corte de valor, probabilidad y confianza", "Every bet that passed the value, probability and confidence cut"),
   },
@@ -91,7 +91,7 @@ export function PickRecord({
     return (
       <div className="mb-8">
         <h3 className="semi mb-3 text-base font-bold">
-          {tr("Desde el inicio", "Since the start")} ({sinceDate ?? tr("el inicio", "the start")})
+          {tr("Desde el inicio", "Since the start")} {sinceDate && `(${sinceDate})`}
         </h3>
         <div className={`grid grid-cols-2 gap-x-8 gap-y-6 ${source === "corte" ? "sm:grid-cols-4 lg:grid-cols-7" : "sm:grid-cols-6"}`}>
           <Figure value={of(r.hits, decided)} label={tr("aciertos", "won")} tone={r.hits > 0 ? "boli" : undefined} />

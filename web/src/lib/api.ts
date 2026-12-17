@@ -38,8 +38,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   authorize(headers);
   // La API traduce sus textos al inglés si se le pide; siempre se dice, para no usar el idioma del navegador
   headers.set("Accept-Language", lang());
-  // Los formularios con archivos (FormData) llevan su propio Content-Type con el separador
-  if (typeof init?.body === "string") headers.set("Content-Type", "application/json");
+  if (init?.body) headers.set("Content-Type", "application/json");
 
   let res: Response;
   try {
@@ -82,24 +81,6 @@ export function put<T>(path: string, body: unknown): Promise<T> {
 
 export function patch<T>(path: string, body: unknown): Promise<T> {
   return api<T>(path, { method: "PATCH", body: JSON.stringify(body) });
-}
-
-export function del<T>(path: string): Promise<T> {
-  return api<T>(path, { method: "DELETE" });
-}
-
-/** Sube un formulario con archivos (multipart). */
-export function upload<T>(path: string, form: FormData): Promise<T> {
-  return api<T>(path, { method: "POST", body: form });
-}
-
-/** Descarga un archivo protegido por la clave y lo deja como URL local (para <img>). */
-export async function blobUrl(path: string): Promise<string> {
-  const headers = new Headers();
-  authorize(headers);
-  const res = await fetch(urlOf(path), { headers });
-  if (!res.ok) throw new ApiError(res.status, tr(`No se pudo cargar la imagen (${res.status}).`, `Could not load the image (${res.status}).`));
-  return URL.createObjectURL(await res.blob());
 }
 
 export function useApi<T>(path: string | null, config?: SWRConfiguration<T, ApiError>) {

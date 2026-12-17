@@ -140,7 +140,7 @@ def test_reparte_entre_dos_copias(api, servicios):
 def test_un_get_prueba_con_otra_copia_y_un_post_no(api, servicios):
     servicios.caidos = {"n1"}
     assert [api.get("/api/futbol/matches", headers=ANA).status_code for _ in range(2)] == [418, 418]
-    assert sorted(api.post("/api/futbol/bets", json={}, headers=ANA).status_code for _ in range(2)) == [418, 503]
+    assert sorted(api.post("/api/futbol/odds/evaluate", json={}, headers=ANA).status_code for _ in range(2)) == [418, 503]
 
 
 def test_si_eureka_se_cae_usa_la_ultima_direccion():
@@ -157,9 +157,9 @@ def test_lee_las_direcciones_de_eureka():
 
 
 def test_conserva_codigo_cuerpo_consulta_e_idioma(api, servicios):
-    r = api.post("/api/futbol/bets?dia=2026-12-16&x=a%20b", json={"a": 1}, headers=ANA | {"Accept-Language": "en"})
+    r = api.post("/api/futbol/odds/evaluate?dia=2026-12-16&x=a%20b", json={"a": 1}, headers=ANA | {"Accept-Language": "en"})
     u = servicios.ultima
-    assert (r.status_code, r.json(), r.headers["x-propia"]) == (418, {"eco": "/bets"}, "si")
+    assert (r.status_code, r.json(), r.headers["x-propia"]) == (418, {"eco": "/odds/evaluate"}, "si")
     assert (dict(u.url.params), u.read(), u.headers["accept-language"]) == ({"dia": "2026-12-16", "x": "a b"}, b'{"a":1}', "en")
 
 
@@ -169,7 +169,7 @@ def test_una_ruta_con_espacios_llega_entera(api, servicios):
 
 
 def test_estado_no_pide_token(api):
-    assert api.get("/api/estado").json() == [{"servicio": "MS-USUARIOS", "copias": 1}, {"servicio": "NUCLEO", "copias": 2}]
+    assert api.get("/api/estado").json() == [{"servicio": "MS-APUESTAS", "copias": 0}, {"servicio": "MS-USUARIOS", "copias": 1}, {"servicio": "NUCLEO", "copias": 2}]
 
 
 def test_cors_solo_acepta_el_panel(api):

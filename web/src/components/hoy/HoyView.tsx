@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Fragment, useState } from "react";
 import { AlertList, AlertTags } from "@/components/Avisos";
-import { CaptureDrop } from "@/components/capturas/CaptureDrop";
 import { Comparador } from "@/components/hoy/Comparador";
-import { Veredicto } from "@/components/hoy/Veredicto";
 import { Crest } from "@/components/Crest";
 import { PickRecord } from "@/components/PickRecord";
 import { PorQueFallo } from "@/components/PorQueFallo";
@@ -31,10 +29,8 @@ import {
 } from "@/lib/format";
 import { useRemembered, useToday } from "@/lib/hooks";
 import { tr } from "@/lib/i18n";
-import { useMe } from "@/lib/me";
 import { betLabel, bookmakerName } from "@/lib/markets";
 import type {
-  Capture,
   DayMatch,
   PastValueBet,
   Performance,
@@ -70,9 +66,8 @@ export function HoyView() {
   const params = useSearchParams();
   const today = useToday();
   const day = params.get("dia") ?? today;
-  const { data, error, isLoading, mutate } = useApi<PicksReport>(day ? `/picks?day=${day}` : null);
-  const { data: perf } = useApi<Performance>("/performance");
-  const { me } = useMe();
+  const { data, error, isLoading, mutate } = useApi<PicksReport>(day ? `/api/apuestas/del-dia?dia=${day}` : null);
+  const { data: perf } = useApi<Performance>("/api/apuestas/rendimiento");
   const [recalc, setRecalc] = useState<{ busy: boolean; error?: ApiError }>({ busy: false });
   const past = !!day && !!today && day < today;
   // Comparar precios solo tiene sentido con partidos por jugar
@@ -94,8 +89,7 @@ export function HoyView() {
   async function recalculate() {
     setRecalc({ busy: true });
     try {
-      const fresh = await api<PicksReport>(`/picks?day=${day}&refresh=true`);
-      await mutate(fresh, { revalidate: false });
+      await mutate(() => api<PicksReport>(`/api/apuestas/del-dia?dia=${day}`), { revalidate: false });
       setRecalc({ busy: false });
     } catch (e) {
       setRecalc({ busy: false, error: e as ApiError });
@@ -158,7 +152,7 @@ export function HoyView() {
               <Loading lines={4} label={tr("Calculando las apuestas del día", "Working out the day's bets")} />
             </div>
           ) : data.pick_of_day ? (
-            <Slip pick={data.pick_of_day} past={past} bankroll={perf?.bankroll.bankroll} currency={perf?.bankroll.currency} />
+            <Slip pick={data.pick_of_day} past={past} bankroll={perf?.bankroll?.bankroll} currency={perf?.bankroll?.currency} />
           ) : (
             <NoPick note={data.notes?.find(isNoPickNote) ?? null} past={past} />
           )}
@@ -173,7 +167,6 @@ export function HoyView() {
         <div className="min-w-0 space-y-10 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {matches && <Jornada rows={matches} />}
           <PickRecord />
-          {!past && me?.ai_enabled !== false && <CaptureQuick />}
           <MarginNote />
         </div>
 
@@ -272,26 +265,6 @@ function sortRows(rows: (ValueBet | PastValueBet)[], order: Order): (ValueBet | 
   };
   return [...rows].sort(
     (a, b) => (order === "corte" ? Number(passes(b)) - Number(passes(a)) : 0) || key[order](b) - key[order](a),
-  );
-}
-
-// --------------------------------------------------------------------------- capturas
-
-/** Atajo para revisar una cuota vista en la casa de apuestas: se sube y se abre en Capturas */
-function CaptureQuick() {
-  const router = useRouter();
-  const onUploaded = useCallback((c: Capture) => router.push(`/capturas?nueva=${c.id}`), [router]);
-  return (
-    <div className="border-t-[3px] border-tinta pt-3">
-      <h2 className="cond mb-2 text-lateral leading-none font-black uppercase">{tr("¿Viste una cuota?", "Spotted some odds?")}</h2>
-      <p className="mb-3 text-nota text-grafito">
-        {tr(
-          "Sube o pega la captura de Betano o bet365: una IA la lee y el modelo te dice si tiene valor.",
-          "Upload or paste the Betano or bet365 screenshot: an AI reads it and the model tells you if it has value.",
-        )}
-      </p>
-      <CaptureDrop onUploaded={onUploaded} compact />
-    </div>
   );
 }
 
@@ -407,7 +380,6 @@ function Slip({ pick, past, bankroll, currency }: { pick: PickOfDay; past: boole
         </ul>
       )}
       {!past && <AlertList alerts={pick.alerts} className="mt-5" />}
-      {pick.pick_id && <Veredicto pickId={pick.pick_id} />}
       {past && pick.pick_id && (pick.result === "loss" || pick.result === "half_loss") && <PorQueFallo pickId={pick.pick_id} />}
       {checkHref && !past && (
         <Link href={checkHref} className="mt-4 inline-flex min-h-10 items-center text-interfaz font-bold text-boli underline underline-offset-4">

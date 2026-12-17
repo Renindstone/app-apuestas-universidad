@@ -17,7 +17,7 @@ class Destino:
     acceso: Acceso
 
 
-USUARIOS, NUCLEO = "MS-USUARIOS", "NUCLEO"
+USUARIOS, APUESTAS, NUCLEO = "MS-USUARIOS", "MS-APUESTAS", "NUCLEO"
 
 # (métodos, ruta pública, servicio, acceso). El paréntesis es la ruta que recibe el servicio. Gana la primera que encaja
 TABLA: list[tuple[str, str, str, Acceso]] = [
@@ -26,15 +26,17 @@ TABLA: list[tuple[str, str, str, Acceso]] = [
     ("PUT", r"/api/usuarios(/me/clave|/me/banca)", USUARIOS, "sesion"),
     ("GET", r"/api/usuarios(/?)", USUARIOS, "admin"),
     ("PATCH", r"/api/usuarios(/\d+)", USUARIOS, "admin"),
+    ("GET", r"/api/apuestas(/(?:del-dia|historial|contador|corte|rendimiento|recomendaciones/\d+/fallo))", APUESTAS, "sesion"),
+    ("GET POST", r"/api/apuestas(/mias)", APUESTAS, "sesion"),
+    ("POST", r"/api/apuestas(/mias/combinadas)", APUESTAS, "sesion"),
     # El escudo es público: una imagen no puede mandar el token
     ("GET", r"/api/futbol(/teams/\d+/logo)", NUCLEO, "publico"),
     ("POST", r"/api/futbol(/absences)", NUCLEO, "admin"),
     ("GET POST", r"/api/futbol(/sync)", NUCLEO, "admin"),
     ("GET", r"/api/futbol(/status)", NUCLEO, "admin"),
-    ("GET", r"/api/futbol(/(?:matches|picks|compare|week|radar|bets|performance))", NUCLEO, "sesion"),
-    ("GET", r"/api/futbol(/(?:matches|picks|teams|referees|players)/.+)", NUCLEO, "sesion"),
-    ("POST", r"/api/futbol(/(?:odds/evaluate|bets|combos|combos/evaluate))", NUCLEO, "sesion"),
-    ("PUT", r"/api/futbol(/bankroll)", NUCLEO, "sesion"),
+    ("GET", r"/api/futbol(/(?:matches|compare|week|radar))", NUCLEO, "sesion"),
+    ("GET", r"/api/futbol(/(?:matches|teams|referees|players)/.+)", NUCLEO, "sesion"),
+    ("POST", r"/api/futbol(/(?:odds/evaluate|combos/evaluate))", NUCLEO, "sesion"),
 ]
 
 

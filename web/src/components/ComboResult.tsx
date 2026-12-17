@@ -3,7 +3,7 @@
 import { Tag } from "@/components/ui";
 import { odds, pct, signedPct } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import type { CaptureCombo } from "@/lib/types";
+import type { Combo } from "@/lib/types";
 
 const COMBO_TONE: Record<string, "boli" | "rojo" | "tarjeta" | "neutral"> = {
   "con valor": "boli",
@@ -23,7 +23,7 @@ export function comboVerdictText(verdict: string): string {
 }
 
 /** Resultado de una combinada o Bet Builder: probabilidad de cada partido y del total según el modelo. */
-export function ComboResult({ combo }: { combo: CaptureCombo }) {
+export function ComboResult({ combo }: { combo: Combo }) {
   return (
     <div className="space-y-3">
       <p className="max-w-[75ch] text-nota text-grafito">

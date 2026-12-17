@@ -14,7 +14,17 @@ from app.rutas import resolver
     ("GET", "/api/futbol/matches", "NUCLEO", "/matches", "sesion"),
     ("GET", "/api/futbol/matches/Espa%C3%B1a%20vs%20Italia/analysis", "NUCLEO", "/matches/España vs Italia/analysis", "sesion"),
     ("GET", "/api/futbol/radar", "NUCLEO", "/radar", "sesion"),
-    ("POST", "/api/futbol/bets", "NUCLEO", "/bets", "sesion"),
+    ("POST", "/api/futbol/odds/evaluate", "NUCLEO", "/odds/evaluate", "sesion"),
+    ("POST", "/api/futbol/combos/evaluate", "NUCLEO", "/combos/evaluate", "sesion"),
+    ("GET", "/api/apuestas/del-dia", "MS-APUESTAS", "/del-dia", "sesion"),
+    ("GET", "/api/apuestas/historial", "MS-APUESTAS", "/historial", "sesion"),
+    ("GET", "/api/apuestas/contador", "MS-APUESTAS", "/contador", "sesion"),
+    ("GET", "/api/apuestas/corte", "MS-APUESTAS", "/corte", "sesion"),
+    ("GET", "/api/apuestas/recomendaciones/7/fallo", "MS-APUESTAS", "/recomendaciones/7/fallo", "sesion"),
+    ("GET", "/api/apuestas/mias", "MS-APUESTAS", "/mias", "sesion"),
+    ("POST", "/api/apuestas/mias", "MS-APUESTAS", "/mias", "sesion"),
+    ("POST", "/api/apuestas/mias/combinadas", "MS-APUESTAS", "/mias/combinadas", "sesion"),
+    ("GET", "/api/apuestas/rendimiento", "MS-APUESTAS", "/rendimiento", "sesion"),
     ("GET", "/api/futbol/teams/5/logo", "NUCLEO", "/teams/5/logo", "publico"),
     ("GET", "/api/futbol/teams/Arsenal/absences", "NUCLEO", "/teams/Arsenal/absences", "sesion"),
     ("POST", "/api/futbol/absences", "NUCLEO", "/absences", "admin"),
@@ -27,7 +37,7 @@ def test_tabla_de_rutas(metodo, ruta, servicio, destino, acceso):
 
 
 @pytest.mark.parametrize("ruta", [
-    "/api/usuarios/interno/usuarios/1", "/api/usuarios/%69nterno/usuarios/1", "/api/usuarios/Interno/usuarios/1",
+    "/api/apuestas/interno/x", "/api/futbol/interno/candidatas", "/api/usuarios/interno/usuarios/1", "/api/usuarios/%69nterno/usuarios/1", "/api/usuarios/Interno/usuarios/1",
     "/api/usuarios/%2569nterno/usuarios/1", "/api/futbol/x/../interno/a", "/api/futbol/%2e%2e/interno/a",
     "/api/usuarios//interno/usuarios/1", "/api/futbol/matches/interno", "/api/futbol/matches/..%5cinterno",
     "/api/futbol/matches/%25252569nterno"])
@@ -38,6 +48,10 @@ def test_las_rutas_internas_no_salen(ruta):
 
 
 @pytest.mark.parametrize("metodo, ruta", [
+    # Las apuestas ya no son del núcleo
+    ("GET", "/api/futbol/picks"), ("GET", "/api/futbol/picks/record"), ("GET", "/api/futbol/picks/7/failure"), ("GET", "/api/futbol/bets"),
+    ("POST", "/api/futbol/bets"), ("POST", "/api/futbol/combos"), ("GET", "/api/futbol/performance"), ("PUT", "/api/futbol/bankroll"),
+    ("DELETE", "/api/apuestas/mias"), ("GET", "/api/apuestas/recomendaciones/x/fallo"), ("GET", "/api/apuestas/docs"),
     ("GET", "/api/futbol/captures"), ("GET", "/api/futbol/me"), ("POST", "/api/futbol/radar/investigate"),
     ("GET", "/api/futbol/docs"), ("GET", "/api/futbol/openapi.json"), ("GET", "/api/otra"), ("GET", "/"), ("GET", "/api/futbol"),
     ("DELETE", "/api/usuarios/7"), ("GET", "/api/usuarios/auth/login"), ("GET", "/api/futbolito/matches"),

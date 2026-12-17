@@ -19,9 +19,11 @@ Si un servicio no conecta, un GET prueba con otra copia. Lo demás no se repite,
 | `POST /api/usuarios/auth/registro`, `POST /api/usuarios/auth/login` | MS-USUARIOS | Público |
 | `GET, PUT /api/usuarios/me`, `PUT /api/usuarios/me/clave`, `PUT /api/usuarios/me/banca` | MS-USUARIOS | Con sesión |
 | `GET /api/usuarios`, `PATCH /api/usuarios/{id}` | MS-USUARIOS | ADMIN |
+| `GET /api/apuestas/del-dia`, `historial`, `contador`, `corte`, `rendimiento` y `recomendaciones/{id}/fallo` | MS-APUESTAS | Con sesión |
+| `GET, POST /api/apuestas/mias`, `POST /api/apuestas/mias/combinadas` | MS-APUESTAS | Con sesión |
 | `GET /api/futbol/teams/{id}/logo` | NUCLEO | Público |
 | `POST /api/futbol/absences`, `/api/futbol/sync`, `GET /api/futbol/status` | NUCLEO | ADMIN |
-| Partidos, apuestas, sorpresas y rendimiento en `/api/futbol/...` | NUCLEO | Con sesión |
+| Partidos, análisis, evaluar cuota y sorpresas en `/api/futbol/...` | NUCLEO | Con sesión |
 | `GET /api/estado` | El gateway | Público: copias encendidas de cada servicio |
 
 Añadir una ruta es añadir una línea a `TABLA`, en `app/rutas.py`.

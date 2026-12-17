@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { BancaForm } from "@/components/cuenta/BancaForm";
 import { Aviso, AYUDA_CLAVE, Campo, mensajes } from "@/components/cuenta/Campo";
 import { Button, ErrorNote, Loading, PageTitle, Section } from "@/components/ui";
 import { type ApiError, put, useApi } from "@/lib/api";
@@ -11,6 +12,7 @@ import type { Perfil } from "@/lib/types";
 
 export function MiCuenta() {
   const { data: p, error, mutate } = useApi<Perfil>("/api/usuarios/me");
+  const guardado = (n: Perfil) => mutate(n, { revalidate: false });
   return (
     <>
       <PageTitle
@@ -31,7 +33,10 @@ export function MiCuenta() {
         <Loading lines={4} />
       ) : (
         <div className="grid gap-x-12 lg:grid-cols-2">
-          <Correo perfil={p} onSaved={(n) => mutate(n, { revalidate: false })} />
+          <div>
+            <Correo perfil={p} onSaved={guardado} />
+            <Banca perfil={p} onSaved={guardado} />
+          </div>
           <Clave usuario={p.nombre_usuario} />
         </div>
       )}
@@ -75,6 +80,33 @@ function Correo({ perfil, onSaved }: { perfil: Perfil; onSaved: (p: Perfil) => v
         </Button>
         {ok && correo === perfil.correo && <Aviso ok>{tr("Correo guardado.", "Email saved.")}</Aviso>}
       </form>
+    </Section>
+  );
+}
+
+function Banca({ perfil, onSaved }: { perfil: Perfil; onSaved: (p: Perfil) => void }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <Section
+      title={tr("Banca", "Bankroll")}
+      intro={tr(
+        "El dinero con el que empiezas a apostar. De aquí salen el importe sugerido y los avisos de pérdida.",
+        "The money you start betting with. The suggested stake and the loss warnings come from it.",
+      )}
+    >
+      <BancaForm
+        banca={perfil.banca}
+        moneda={perfil.moneda}
+        onSaved={(p) => {
+          onSaved(p);
+          setOk(true);
+        }}
+      />
+      {ok && (
+        <div className="mt-4 max-w-md">
+          <Aviso ok>{tr("Banca guardada.", "Bankroll saved.")}</Aviso>
+        </div>
+      )}
     </Section>
   );
 }

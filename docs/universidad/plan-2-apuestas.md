@@ -234,10 +234,10 @@ def test_mis_apuestas_se_ven_con_el_nucleo_apagado(api, nucleo_caido): ...
 
 Se quedan en el núcleo `odds/evaluate`, `combos/evaluate`, `compare` y `week`.
 
-- [ ] **Pruebas que fallan** en el gateway: cada ruta nueva con sesión llega a `MS-APUESTAS` y sin ella da 401; las antiguas dan 404; `/api/apuestas/interno/x` da 403.
-- [ ] **Panel:** cambiar las direcciones. `Performance.bankroll` y `RegisteredBet.bankroll` pasan a `Bankroll | null`; sin banca se lee «La banca no está disponible ahora» y el resto de la pantalla sigue. La banca se edita en «Mi cuenta» y en «Mis apuestas», y las dos escriben en ms-usuarios. Si Apuestas está apagado, «Hoy» lo dice y «Partidos» funciona. Quitar `Veredicto` de «Hoy»: su ruta desaparece.
-- [ ] **Comprobar** en el navegador: registrar una apuesta y una combinada, verlas en «Mis apuestas», cambiar la banca; escritorio y celular, claro y oscuro, con cada servicio apagado.
-- [ ] **Commit:** «El panel usa el microservicio de apuestas».
+- [x] **Pruebas que fallan** en el gateway: cada ruta nueva con sesión llega a `MS-APUESTAS` y sin ella da 401; las antiguas dan 404; `/api/apuestas/interno/x` da 403.
+- [x] **Panel:** cambiar las direcciones. `Performance.bankroll` y `RegisteredBet.bankroll` pasan a `Bankroll | null`; sin banca se lee «La banca no está disponible ahora» y el resto de la pantalla sigue. La banca se edita en «Mi cuenta» y en «Mis apuestas», y las dos escriben en ms-usuarios. Si Apuestas está apagado, «Hoy» lo dice y «Partidos» funciona. Quitar `Veredicto` de «Hoy»: su ruta desaparece.
+- [x] **Comprobar** en el navegador: registrar una apuesta y una combinada, verlas en «Mis apuestas», cambiar la banca; escritorio y celular, claro y oscuro, con cada servicio apagado.
+- [x] **Commit:** «El panel usa el microservicio de apuestas».
 
 ### Tarea 8: el núcleo deja de saber de apuestas
 

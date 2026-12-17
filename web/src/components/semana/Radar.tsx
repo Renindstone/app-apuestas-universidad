@@ -2,13 +2,11 @@
 
 import { useState } from "react";
 import { Crest } from "@/components/Crest";
-import { NotaClaude } from "@/components/NotaClaude";
 import { Empty, ErrorNote, Loading, Section, Tag } from "@/components/ui";
-import { type ApiError, post, useApi } from "@/lib/api";
+import { useApi } from "@/lib/api";
 import { pct, signedNum } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import { useMe } from "@/lib/me";
-import type { AiNote, NextMatch, RadarPlayer, RadarReport, RadarTeam } from "@/lib/types";
+import type { NextMatch, RadarPlayer, RadarReport, RadarTeam } from "@/lib/types";
 
 /** «Milan en baja» / «Genoa en racha»: siempre con palabra, nunca solo color */
 export function AlertTag({ alert }: { alert: { name: string; kind: "racha" | "baja" } }) {
@@ -40,41 +38,6 @@ function nextText(matches: NextMatch[]): string {
   return tr(`Próximo: ${list.join("; después, ")}.`, `Next: ${list.join("; then, ")}.`);
 }
 
-function Investigar({ kind, id, note, onDone }: { kind: "team" | "player"; id: number; note?: AiNote | null; onDone: () => void }) {
-  const { me } = useMe();
-  const [state, setState] = useState<{ busy: boolean; error?: ApiError }>({ busy: false });
-  if (note && note.status !== "error") return <NotaClaude note={note} />;
-  if (!me?.can_investigate) return note ? <NotaClaude note={note} /> : null;
-  async function go() {
-    setState({ busy: true });
-    try {
-      await post("/radar/investigate", { kind, id });
-      onDone();
-      setState({ busy: false });
-    } catch (e) {
-      setState({ busy: false, error: e as ApiError });
-    }
-  }
-  return (
-    <>
-      {note && <NotaClaude note={note} />}
-      <button
-        type="button"
-        onClick={go}
-        disabled={state.busy}
-        className="mt-1 inline-flex min-h-10 items-center text-nota font-bold text-boli underline underline-offset-4 disabled:opacity-50"
-      >
-        {state.busy
-          ? tr("Pidiéndoselo a Claude…", "Asking Claude…")
-          : note
-            ? tr("Volver a intentarlo", "Try again")
-            : tr("Investigar con Claude", "Look into it with Claude")}
-      </button>
-      {state.error && <ErrorNote error={state.error} />}
-    </>
-  );
-}
-
 // En el celular cada lista enseña las 3 primeras: el radar entero medía unos 4.000 px
 const MOBILE_ROWS = 3;
 
@@ -95,7 +58,7 @@ function ShowAll({ total, all, onToggle }: { total: number; all: boolean; onTogg
   );
 }
 
-function TeamRow({ row, onDone, className = "" }: { row: RadarTeam; onDone: () => void; className?: string }) {
+function TeamRow({ row, className = "" }: { row: RadarTeam; className?: string }) {
   return (
     <li className={`py-3 ${className}`}>
       <div className="flex items-start justify-between gap-4">
@@ -121,12 +84,11 @@ function TeamRow({ row, onDone, className = "" }: { row: RadarTeam; onDone: () =
           {signedNum(row.score)}
         </span>
       </div>
-      <Investigar kind="team" id={row.team_id} note={row.note} onDone={onDone} />
     </li>
   );
 }
 
-function PlayerRow({ row, onDone, className = "" }: { row: RadarPlayer; onDone: () => void; className?: string }) {
+function PlayerRow({ row, className = "" }: { row: RadarPlayer; className?: string }) {
   return (
     <li className={`py-3 ${className}`}>
       <div className="flex items-start justify-between gap-4">
@@ -145,21 +107,13 @@ function PlayerRow({ row, onDone, className = "" }: { row: RadarPlayer; onDone: 
         </div>
         <span className="cond num shrink-0 text-lateral leading-none font-extrabold text-boli">{signedNum(row.score)}</span>
       </div>
-      <Investigar kind="player" id={row.player_id} note={row.note} onDone={onDone} />
     </li>
   );
 }
 
-function hasPending(r?: RadarReport): boolean {
-  return !!r && [...r.racha, ...r.baja, ...r.jugadores].some((x) => x.note?.status === "pendiente" || x.note?.status === "trabajando");
-}
-
 /** «En el radar»: los que más se salieron de lo esperado en las últimas 4 semanas, para seguirlos */
 export function Radar() {
-  const { data, error, mutate } = useApi<RadarReport>("/radar", {
-    refreshInterval: (latest) => (hasPending(latest) ? 15000 : 0),
-  });
-  const refresh = () => void mutate();
+  const { data, error, mutate } = useApi<RadarReport>("/radar");
   const [all, setAll] = useState<Record<string, boolean>>({});
   const toggle = (key: string) => setAll({ ...all, [key]: !all[key] });
   const list = (key: string, title: string, rows: RadarTeam[], empty: string) => (
@@ -171,7 +125,7 @@ export function Radar() {
         <>
           <ul className="divide-y divide-regla-suave">
             {rows.map((r, i) => (
-              <TeamRow key={r.team_id} row={r} onDone={refresh} className={cutClass(i, !!all[key])} />
+              <TeamRow key={r.team_id} row={r} className={cutClass(i, !!all[key])} />
             ))}
           </ul>
           <ShowAll total={rows.length} all={!!all[key]} onToggle={() => toggle(key)} />
@@ -188,7 +142,7 @@ export function Radar() {
       )}
     >
       {error ? (
-        <ErrorNote error={error} onRetry={refresh} />
+        <ErrorNote error={error} onRetry={() => mutate()} />
       ) : !data ? (
         <Loading lines={4} label={tr("Calculando el radar", "Working out the radar")} />
       ) : (
@@ -212,7 +166,7 @@ export function Radar() {
               <>
                 <ul className="grid gap-x-10 divide-y divide-regla-suave lg:grid-cols-2 lg:divide-y-0">
                   {data.jugadores.map((p, i) => (
-                    <PlayerRow key={p.player_id} row={p} onDone={refresh} className={cutClass(i, !!all.jugadores)} />
+                    <PlayerRow key={p.player_id} row={p} className={cutClass(i, !!all.jugadores)} />
                   ))}
                 </ul>
                 <ShowAll total={data.jugadores.length} all={!!all.jugadores} onToggle={() => toggle("jugadores")} />

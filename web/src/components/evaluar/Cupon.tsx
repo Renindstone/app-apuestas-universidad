@@ -8,7 +8,7 @@ import { type ApiError, post, useApi } from "@/lib/api";
 import { money, odds } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { betLabel } from "@/lib/markets";
-import type { CaptureCombo, Performance, RegisteredBet } from "@/lib/types";
+import type { Combo, Performance, RegisteredBet } from "@/lib/types";
 import {
   clearSlip,
   parseOdds,
@@ -50,7 +50,7 @@ export function Cupon() {
   const blocks = slipBlocks(slip);
   const { auto, ...body } = payload(slip);
   const key = JSON.stringify(body) + slip.bookmaker;
-  const [evaluation, setEvaluation] = useState<{ key: string; combo: CaptureCombo } | null>(null);
+  const [evaluation, setEvaluation] = useState<{ key: string; combo: Combo } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [registered, setRegistered] = useState<RegisteredBet | null>(null);
@@ -63,8 +63,8 @@ export function Cupon() {
         </h2>
         <p className="mt-1 text-interfaz">
           {tr(
-            `${money(registered.stake, registered.bankroll.currency)} a ${odds(registered.odds)}. Se liquida sola cuando terminen sus partidos.`,
-            `${money(registered.stake, registered.bankroll.currency)} at ${odds(registered.odds)}. It settles on its own when its matches end.`,
+            `${money(registered.stake, registered.bankroll?.currency)} a ${odds(registered.odds)}. Se liquida sola cuando terminen sus partidos.`,
+            `${money(registered.stake, registered.bankroll?.currency)} at ${odds(registered.odds)}. It settles on its own when its matches end.`,
           )}
         </p>
         <div className="mt-3 flex flex-wrap gap-4">
@@ -84,7 +84,7 @@ export function Cupon() {
     setBusy(true);
     setError(null);
     try {
-      const combo = await post<CaptureCombo>("/combos/evaluate", body);
+      const combo = await post<Combo>("/combos/evaluate", body);
       setEvaluation({ key, combo });
     } catch (e) {
       setError(e as ApiError);
@@ -257,8 +257,8 @@ function RegistrarCupon({
   total: number;
   onDone: (b: RegisteredBet) => void;
 }) {
-  const perf = useApi<Performance>("/performance");
-  const currency = perf.data?.bankroll.currency ?? "PEN";
+  const perf = useApi<Performance>("/api/apuestas/rendimiento");
+  const currency = perf.data?.bankroll?.currency ?? "PEN";
   const [stake, setStake] = useState("");
   const [notes, setNotes] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -270,7 +270,7 @@ function RegistrarCupon({
     setBusy(true);
     setError(null);
     try {
-      const res = await post<RegisteredBet>("/combos", { ...body, stake: stakeNum, bookmaker, notes: notes.trim() || null });
+      const res = await post<RegisteredBet>("/api/apuestas/mias/combinadas", { ...body, stake: stakeNum, bookmaker, notes: notes.trim() || null });
       clearSlip();
       perf.mutate();
       onDone(res);

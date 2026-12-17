@@ -381,7 +381,8 @@ export interface Performance {
   competition: Record<string, Aggregate>;
   bookmaker: Record<string, Aggregate>;
   odds_band: Record<string, Aggregate>;
-  bankroll: Bankroll;
+  /** null si ms-usuarios no responde */
+  bankroll: Bankroll | null;
 }
 
 export interface UserBetLeg {
@@ -422,10 +423,11 @@ export interface RegisteredBet {
   stake: number;
   model_prob: number | null;
   ev: number | null;
-  bankroll: Bankroll;
+  /** null si ms-usuarios no responde */
+  bankroll: Bankroll | null;
 }
 
-/** Contador de aciertos de la apuesta del día desde el inicio (GET /picks/record) */
+/** Contador de aciertos de la apuesta del día desde el inicio (GET /api/apuestas/contador) */
 export interface PickRecord {
   since: string | null;
   settled: number;
@@ -498,7 +500,7 @@ export interface PickHistory {
   }[];
 }
 
-/** «Por qué falló» una apuesta del día perdida (GET /picks/{id}/failure) */
+/** «Por qué falló» una apuesta del día perdida (GET /api/apuestas/recomendaciones/{id}/fallo) */
 export interface FailureReport {
   pick_id: number;
   match: string;
@@ -508,7 +510,6 @@ export interface FailureReport {
   teams: { team: string; side: "home" | "away"; score: number; items: WeekItem[] }[];
   players: { name: string; team: string; score: number; items: WeekItem[] }[];
   flagged: { team: string; kind: "racha" | "baja"; reason: RadarTeam["reason"]; figures_played: string[] }[];
-  note: AiNote | null;
 }
 
 // --------------------------------------------------------------------------- resumen de la semana (GET /week)
@@ -599,52 +600,6 @@ export type PeriodRecap = WeekRecap | MonthUnavailable;
 
 // --------------------------------------------------------------------------- radar de Sorpresas (GET /radar)
 
-/** Explicación escrita por Claude (solo si el usuario usa la IA) */
-/** Voto de un agente de la mesa de apostadores, con su motivo en los dos idiomas */
-export interface TableVote {
-  agent: string;
-  name: string;
-  name_en: string;
-  vote: boolean;
-  text: string;
-  text_en: string;
-}
-
-/** La mesa de apostadores sobre la apuesta del día (ADR 0010) */
-export interface PickReview {
-  status: "espera" | "pendiente" | "trabajando" | "error" | "lista";
-  error: string | null;
-  outcome: "aprobado" | "medianamente" | "desaprobado" | null;
-  /** Sin votación todavía, pero ya toca: la mesa empieza en su próxima vuelta (cada 5 minutos) */
-  soon?: boolean;
-  yes?: number;
-  total?: number;
-  yes_share?: number;
-  /** Votos finales (ronda 2), con el peso con que se votó y si cambió de opinión */
-  votes?: (TableVote & { weight: number; changed: boolean })[];
-  round1?: TableVote[];
-  streaks?: { team: string; wins: number; played: number; run: number }[];
-  confidence?: number;
-  threshold?: number;
-  record?: { high: { hits: number; misses: number }; low: { hits: number; misses: number } };
-  stage?: string;
-  numbers_changed?: boolean;
-  updating?: boolean;
-  updated_at?: string | null;
-  debate?: {
-    favor: { text: string | null; sources: { title: string; url: string }[] };
-    contra: { text: string | null; sources: { title: string; url: string }[] };
-  };
-}
-
-export interface AiNote {
-  status: "pendiente" | "trabajando" | "lista" | "error";
-  text: string | null;
-  sources: { title: string; url: string }[];
-  error: string | null;
-  updated_at: string | null;
-}
-
 export interface NextMatch {
   match_id: number;
   label: string;
@@ -669,7 +624,6 @@ export interface RadarTeam {
   figures: RadarFigure[];
   matches?: { match_id: number; label: string; kickoff_local: string; score: number }[];
   next_matches: NextMatch[];
-  note?: AiNote | null;
 }
 
 export interface RadarPlayer {
@@ -682,7 +636,6 @@ export interface RadarPlayer {
   n_matches: number;
   best: { match_id: number; label: string; items: WeekItem[] };
   next_matches: NextMatch[];
-  note?: AiNote | null;
 }
 
 export interface RadarReport {
@@ -694,14 +647,7 @@ export interface RadarReport {
 }
 
 /** Aviso de un partido: la ficha del radar de uno de sus equipos, con sus figuras en el once o no */
-export type Alert = Omit<RadarTeam, "note"> & { side: "home" | "away"; caveat: string };
-
-/** El usuario de esta clave y sus ajustes (GET /me) */
-export interface Me {
-  username: string;
-  ai_enabled: boolean;
-  can_investigate: boolean;
-}
+export type Alert = RadarTeam & { side: "home" | "away"; caveat: string };
 
 /** Sincronización manual de Datos (`GET`/`POST /sync`) */
 export interface SyncStatus {
@@ -730,9 +676,7 @@ export interface DataStatus {
   model_as_of: string | null;
 }
 
-// --------------------------------------------------------------------------- capturas de cuotas
-
-export type CaptureStatus = "pendiente" | "procesando" | "evaluada" | "lista" | "no_evaluable" | "error";
+// --------------------------------------------------------------------------- combinadas (POST /combos/evaluate)
 
 export interface ComboLeg {
   market: string;
@@ -757,7 +701,7 @@ export interface ComboBlock {
   notes: string[];
 }
 
-export interface CaptureCombo {
+export interface Combo {
   total_odds: number | null;
   prob: number | null;
   fair_odds: number | null;
@@ -766,62 +710,7 @@ export interface CaptureCombo {
   verdict: "con valor" | "sin valor" | "no evaluable" | "sin cuota para comparar" | string;
   /** Alguna selección (córners, tarjetas, remates…) se combinó como si no dependiera del resultado */
   approximate?: boolean;
-  /** Apuesta registrada desde esta combinada, si la hay */
-  bet_id?: number | null;
   blocks: ComboBlock[];
-}
-
-export interface CaptureEval extends BetEval {
-  verdict: Evaluation["verdict"];
-  min_odds_for_value: number | null;
-}
-
-export interface CaptureLine {
-  market: string;
-  selection: string;
-  line: number | null;
-  odds: number;
-  player: string | null;
-  bookmaker: string;
-  text: string | null;
-  label?: string;
-  eval?: CaptureEval;
-  error?: string;
-  /** Apuesta registrada desde esta cuota, si la hay */
-  bet_id?: number | null;
-}
-
-export interface Capture {
-  id: number;
-  status: CaptureStatus;
-  created_at: string | null;
-  created_local: string | null;
-  match_hint: string | null;
-  bookmaker_hint: string | null;
-  note: string | null;
-  match: { match_id: number; home: string; away: string; competition: Competicion; kickoff_local: string } | null;
-  lines: CaptureLine[];
-  combos: CaptureCombo | null;
-  summary: {
-    lines: number;
-    evaluated: number;
-    errors: number;
-    bet: number;
-    positive_ev: number;
-    best: { label: string | null; odds: number; ev: number; verdict: string } | null;
-  };
-  ai_notes: string | null;
-  verdict: string | null;
-  edited: boolean;
-  engine: string | null;
-  auto_engine: "local" | "claude_code" | "api" | null;
-  /** Motor para releerla si la lectura no basta ("Leer con Claude"), si hay uno */
-  fallback_engine?: "claude_code" | "api" | null;
-  error: string | null;
-  duration_s: number | null;
-  duplicated: boolean;
-  /** Importe apostado que Claude vio en la captura (se propone al registrar) */
-  stake_seen?: number | null;
 }
 
 /** GET /matches/{id}/lineups: alineaciones como en FotMob */

@@ -1,6 +1,5 @@
 "use client";
 
-import { NotaClaude } from "@/components/NotaClaude";
 import { itemText } from "@/components/semana/Ranking";
 import { reasonText } from "@/components/semana/Radar";
 import { ErrorNote, Loading } from "@/components/ui";
@@ -33,9 +32,7 @@ function Items({ title, score, items }: { title: string; score: number; items: W
 
 /** Lo que se salió de lo esperado en una apuesta del día perdida y si «Sorpresas» ya lo avisaba */
 export function PorQueFallo({ pickId }: { pickId: number }) {
-  const { data, error, mutate } = useApi<FailureReport>(`/picks/${pickId}/failure`, {
-    refreshInterval: (d) => (d?.note?.status === "pendiente" || d?.note?.status === "trabajando" ? 15000 : 0),
-  });
+  const { data, error, mutate } = useApi<FailureReport>(`/api/apuestas/recomendaciones/${pickId}/fallo`);
   return (
     <section aria-label={tr("Por qué falló", "Why it lost")} className="mt-6 border-t-[3px] border-tinta pt-3">
       <h3 className="cond text-lateral leading-none font-black uppercase">{tr("Por qué falló", "Why it lost")}</h3>
@@ -94,7 +91,6 @@ export function PorQueFallo({ pickId }: { pickId: number }) {
               ))
             )}
           </div>
-          {data.note && <NotaClaude note={data.note} />}
         </>
       )}
     </section>
