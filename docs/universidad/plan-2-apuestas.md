@@ -133,11 +133,11 @@ def test_un_mercado_que_el_modelo_no_conoce_se_evalua_sin_probabilidad(interno):
 | `apuesta` | `usuario_id`, `recomendacion_id`, partido y sus copias, `casa`, `mercado`, `seleccion`, `linea`, `jugador_id`, `jugador`, `cuota`, `importe`, `probabilidad`, `resultado`, `ganancia`, `cuota_cierre`, `clv`, `notas`, `registrada_en` |
 | `seleccion` | `apuesta_id` (con borrado en cascada), `posicion`, partido y sus copias, mercado, línea, jugador, `cuota`, `cuota_bloque`, `probabilidad`, `resultado` |
 
-- [ ] **Pruebas que fallan:** se traen a `tests/test_cuentas.py`, con los mismos números, las de ganancia, combinadas y contador de `tests/test_pick_record.py`, `test_combo_bets.py` y `test_auditoria_codigo.py`. Nuevas: `test_sin_clave_interna_responde_403`, `test_si_el_nucleo_no_contesta_responde_503_con_su_nombre`, `test_busca_la_direccion_en_eureka_y_recuerda_la_ultima`.
-- [ ] **Implementar.** `errores.py` y `eureka.py` se copian de ms-usuarios: los servicios no comparten código. Tiempo de espera al llamar a otro servicio: 2 s para conectar y 25 s para leer, menos que los 30 s del gateway.
-- [ ] **Corte en un solo sitio:** bloque `x-corte` en el Compose con `APUESTAS_PICK_MIN_ODDS`, `_MAX_ODDS`, `_MIN_PROB`, `_MIN_EV`, `_MIN_CONFIDENCE` y `APUESTAS_VALUE_LIST_MIN_ODDS`, incluido en el núcleo y en ms-apuestas. Son los nombres que el núcleo ya lee.
-- [ ] **Comprobar:** `up --wait` y `MS-APUESTAS` en Eureka.
-- [ ] **Commit:** «Microservicio de apuestas: base, cuentas y contenedor».
+- [x] **Pruebas que fallan:** se traen a `tests/test_cuentas.py`, con los mismos números, las de ganancia, combinadas y contador de `tests/test_pick_record.py`, `test_combo_bets.py` y `test_auditoria_codigo.py`. Nuevas: `test_sin_clave_interna_responde_403`, `test_si_el_nucleo_no_contesta_responde_503_con_su_nombre`, `test_busca_la_direccion_en_eureka_y_recuerda_la_ultima`.
+- [x] **Implementar.** `errores.py` y `eureka.py` se copian de ms-usuarios: los servicios no comparten código. Tiempo de espera al llamar a otro servicio: 2 s para conectar y 25 s para leer, menos que los 30 s del gateway.
+- [x] **Corte en un solo sitio:** bloque `x-corte` en el Compose con `APUESTAS_PICK_MIN_ODDS`, `_MAX_ODDS`, `_MIN_PROB`, `_MIN_EV`, `_MIN_CONFIDENCE` y `APUESTAS_VALUE_LIST_MIN_ODDS`, incluido en el núcleo y en ms-apuestas. Son los nombres que el núcleo ya lee.
+- [x] **Comprobar:** `up --wait` y `MS-APUESTAS` en Eureka.
+- [x] **Commit:** «Microservicio de apuestas: base, cuentas y contenedor».
 
 ### Tarea 4: la apuesta del día
 

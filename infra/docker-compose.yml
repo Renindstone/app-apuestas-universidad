@@ -7,10 +7,21 @@ x-comun: &comun
   restart: unless-stopped
   networks: [apuestas-uni]
 
+# Lo que tiene que cumplir una cuota para ser apuesta del día. Lo leen el núcleo («Evaluar cuota») y ms-apuestas: escrito una
+# sola vez, no pueden contradecirse
+x-corte: &corte
+  APUESTAS_PICK_MIN_ODDS: "1.50"
+  APUESTAS_PICK_MAX_ODDS: "2.60"
+  APUESTAS_PICK_MIN_PROB: "0.60"
+  APUESTAS_PICK_MIN_EV: "0.03"
+  APUESTAS_PICK_MIN_CONFIDENCE: "0.50"
+  APUESTAS_VALUE_LIST_MIN_ODDS: "1.20"
+
 x-nucleo: &nucleo
   <<: *comun
   image: apuestas-universidad/nucleo
   environment:
+    <<: *corte
     APUESTAS_DATABASE_URL: postgresql+psycopg://nucleo:${NUCLEO_DB_CLAVE:?Falta NUCLEO_DB_CLAVE en el .env}@nucleo-db:5432/nucleo_db
     APUESTAS_BSD_KEY: ${APUESTAS_BSD_KEY:-}
     APUESTAS_CAPTURES_ENGINE: none
@@ -88,6 +99,32 @@ services:
       start_period: 15s
       retries: 6
 
+  apuestas-db:
+    <<: *comun
+    image: postgres:19
+    environment:
+      POSTGRES_USER: apuestas
+      POSTGRES_PASSWORD: ${APUESTAS_DB_CLAVE:?Falta APUESTAS_DB_CLAVE en el .env}
+      POSTGRES_DB: apuestas_db
+    volumes: [apuestas-datos:/var/lib/postgresql]
+    healthcheck: *postgres-sano
+
+  ms-apuestas:
+    <<: *comun
+    build: ../servicios/ms-apuestas
+    environment:
+      <<: *corte
+      DATABASE_URL: postgresql+psycopg://apuestas:${APUESTAS_DB_CLAVE:?Falta APUESTAS_DB_CLAVE en el .env}@apuestas-db:5432/apuestas_db
+      CLAVE_INTERNA: ${CLAVE_INTERNA:?Falta CLAVE_INTERNA en el .env}
+      EUREKA_URL: http://eureka:8761/eureka
+    depends_on:
+      apuestas-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8083/health', timeout=3)"]
+      interval: 10s
+      start_period: 15s
+      retries: 6
+
   gateway:
     <<: *comun
     build: ../servicios/gateway
@@ -117,4 +154,5 @@ networks:
 volumes:
   nucleo-datos:
   usuarios-datos:
+  apuestas-datos:
   nucleo-var:
