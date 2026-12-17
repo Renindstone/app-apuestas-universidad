@@ -121,7 +121,7 @@ Sigue las mismas reglas que el gateway de `universidad/microservicios`:
 | `/api/apuestas/**` | Apuestas | Con sesión |
 | `GET /api/futbol/teams/{id}/logo` | Núcleo | Público: una imagen no puede mandar el token |
 | `POST /api/futbol/absences` | Núcleo | ADMIN: cambia el análisis de todos |
-| `/api/futbol/sync`, `GET /api/futbol/status` | Núcleo | ADMIN, hasta que exista Carga de datos (etapa 3) |
+| `GET /api/futbol/status` | Núcleo | ADMIN: cuántos datos hay y de cuándo es el modelo |
 | Resto de `/api/futbol/**` | Núcleo | Con sesión |
 | `GET /api/estado` | El propio gateway | Público: cuántas copias de cada servicio hay en Eureka |
 
@@ -177,13 +177,14 @@ Lo que no está en la tabla responde 404. El núcleo conserva sus rutas en ingl�
 
 ## 6. ms-carga-datos
 
-Descarga de football-data y BSD, guarda lo que bajó y se lo entrega al núcleo. Se lleva `ingest/football_data.py`, `ingest/bsd.py`, `ingest/http.py` y las tareas de descarga de `jobs/scheduler.py`. En el núcleo se quedan `ingest/store.py` y `ingest/dedupe.py`, que reconocen equipos y guardan partidos.
+Descarga de football-data y BSD, guarda lo que bajó y se lo entrega al núcleo. Se llevó `ingest/football_data.py`, `ingest/bsd.py` y las tareas de descarga de `jobs/scheduler.py`. En el núcleo se quedan `ingest/store.py` y `ingest/dedupe.py`, que reconocen equipos y guardan partidos, e `ingest/http.py`, solo para los escudos.
 
 **Tablas**
 
-- `ejecucion`: fuente, tarea, inicio, fin, estado, filas y error.
+- `ejecucion`: fuente, tarea, inicio, fin, estado, filas, peticiones y error.
 - `lote`: id, tipo, contenido (JSON), estado (`pendiente`, `entregado` o `error`), intentos, error, creado_en, entregado_en.
 - `tarea`: nombre y última vez que terminó bien.
+- `sincronizacion`: origen, inicio, fin, paso, hechos, total y error. Así el avance se ve igual aunque el servicio se reinicie.
 
 **Entrega.** Cada descarga se guarda primero como lote y después se envía. Si el núcleo no responde, el lote queda pendiente y se reintenta. El núcleo apunta el id de cada lote recibido: si llega dos veces, no lo guarda dos veces. Los lotes entregados se borran a los 7 días.
 
@@ -291,9 +292,9 @@ Los errores de validación salen junto a su campo. El token se guarda en `sessio
 | Se cae | Sigue funcionando | No funciona |
 |---|---|---|
 | Usuarios | Quien ya entró sigue usando el resto | Registro, login y perfil |
-| Carga de datos | Todo, con los últimos datos | Sincronizar |
+| Carga de datos | Todo, con los últimos datos | Sincronizar y ver el estado de las fuentes |
 | Apuestas | Partidos, análisis y sorpresas | Apuesta del día y mis apuestas |
-| Núcleo | Login, perfil e historial de mis apuestas | Partidos, análisis y registrar apuestas |
+| Núcleo | Login, perfil, historial de mis apuestas y las descargas, que esperan como lotes | Partidos, análisis y registrar apuestas |
 | Eureka | Todo, con las últimas direcciones conocidas | Encontrar un servicio que arranque después |
 
 Es la demostración principal para la clase: apagar un contenedor y ver que el resto responde.
@@ -323,7 +324,7 @@ servicios/
   ms-apuestas/
 src/apuestas/       el núcleo
 web/                el panel
-infra/              docker-compose.yml (todo) y docker-compose.dev.yml (abre Swagger en 127.0.0.1:8081-8084)
+infra/              docker-compose.yml (todo), cargar-nucleo.sh (poner una copia) y probar.sh (prueba completa)
 docs/universidad/   este diseño y el estado
 ```
 

@@ -264,8 +264,8 @@ def test_sin_clave_de_bsd_solo_se_baja_football_data(): ...
 
 **Archivos:** modificar `infra/probar.sh`, `README.md`, `AGENTS.md`, `docs/universidad/estado.md` y `docs/universidad/diseno.md` (la tabla nueva y las rutas).
 
-- [ ] **`infra/probar.sh`** añade: el estado de la carga da 403 a un apostador y 200 al ADMIN; apagar `ms-carga-datos` y comprobar que los partidos, la apuesta del día y mis apuestas responden y que su estado da 503; volver a encenderlo. No sincroniza: tardaría minutos y gastaría cupo.
-- [ ] **Documentos:** etapa 3 terminada, los tres microservicios hechos y qué queda para el cierre.
-- [ ] **Commit:** «Prueba completa con los tres microservicios».
+- [x] **`infra/probar.sh`** añade: el estado de la carga da 403 a un apostador y 200 al ADMIN; apagar `ms-carga-datos` y comprobar que los partidos, la apuesta del día y mis apuestas responden y que su estado da 503; volver a encenderlo. No sincroniza: tardaría minutos y gastaría cupo.
+- [x] **Documentos:** etapa 3 terminada, los tres microservicios hechos y qué queda para el cierre.
+- [x] **Commit:** «Prueba completa con los tres microservicios».
 
 Al terminar: revisión independiente de toda la etapa y una pasada de arreglos, como en los planes 1 y 2.

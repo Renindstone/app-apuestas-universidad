@@ -7,7 +7,7 @@ DC=(docker compose -f infra/docker-compose.yml --env-file .env)
 API=http://localhost:8080/api
 NOMBRE="prueba$(date +%s)"
 CUERPO="$(mktemp)"
-trap 'rm -f "$CUERPO"; "${DC[@]}" start ms-usuarios ms-apuestas nucleo >/dev/null 2>&1 || true' EXIT
+trap 'rm -f "$CUERPO"; "${DC[@]}" start ms-usuarios ms-apuestas ms-carga-datos nucleo >/dev/null 2>&1 || true' EXIT
 
 # pedir MÉTODO RUTA [TOKEN] [JSON]: deja la respuesta en $CUERPO y escribe el código HTTP
 pedir() {
@@ -52,6 +52,10 @@ espera "un apostador no ve las cuentas" 403 GET /usuarios "$TOKEN"
 espera "las rutas internas no salen" 403 GET "/usuarios/interno/usuarios/$ID" "$TOKEN"
 espera "entrar como admin" 200 POST /usuarios/auth/login "" "$(login admin "$ADMIN_CLAVE")"; ADMIN=$(dato token)
 espera "el admin ve las cuentas" 200 GET /usuarios "$ADMIN"
+espera "un apostador no ve la carga de datos" 403 GET /carga/estado "$TOKEN"
+espera "ni puede sincronizar" 403 POST /carga/sincronizaciones "$TOKEN"
+espera "el admin ve la carga de datos" 200 GET /carga/estado "$ADMIN"
+contiene "con cada fuente y los lotes en espera" '"sources":.*"lots":'
 
 # Una apuesta en un partido de los próximos días. El admin hace de «otra persona»
 espera "buscar un partido" 200 GET "/futbol/matches?days=10" "$TOKEN"; PARTIDO=$(sed -n 's/^\[{"match_id":\([0-9]*\).*/\1/p' "$CUERPO")
@@ -80,6 +84,15 @@ espera "sin ms-apuestas no hay mis apuestas" 503 GET /apuestas/mias "$TOKEN"
 espera "pero los partidos siguen" 200 GET /futbol/matches "$TOKEN"
 encender ms-apuestas
 hasta "vuelven mis apuestas" 60 200 GET /apuestas/mias "$TOKEN"
+
+# No se sincroniza: tardaría minutos y gastaría peticiones de la clave
+apagar ms-carga-datos
+espera "sin ms-carga-datos no hay estado de la carga" 503 GET /carga/estado "$ADMIN"
+espera "pero los partidos siguen" 200 GET /futbol/matches "$TOKEN"
+espera "la apuesta del día también" 200 GET /apuestas/del-dia "$TOKEN"
+espera "y mis apuestas" 200 GET /apuestas/mias "$TOKEN"
+encender ms-carga-datos
+hasta "vuelve la carga de datos" 60 200 GET /carga/estado "$ADMIN"
 
 espera "el admin desactiva la cuenta" 200 PATCH "/usuarios/$ID" "$ADMIN" '{"activo":false}'
 hasta "la sesión abierta deja de valer" 35 403 GET /futbol/matches "$TOKEN"

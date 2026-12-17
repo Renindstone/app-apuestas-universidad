@@ -17,7 +17,7 @@ El programa **Popepo-Bet** (análisis de apuestas de fútbol, en Python) con tre
 | [`docs/es/arquitectura.md`](docs/es/arquitectura.md), [`docs/es/modelos.md`](docs/es/modelos.md), [`docs/es/fuentes.md`](docs/es/fuentes.md) | Cómo funciona el núcleo, heredado del programa principal |
 | [`web/AGENTS.md`](web/AGENTS.md) | Antes de tocar el panel: Next.js 16 cambió cosas |
 
-**Ojo con lo heredado.** `README.es.md`, `docs/estado.md`, `docs/es/estado.md`, `docs/instalacion.md`, `docs/traspaso.md`, `CHANGELOG.md` y `scripts/` describen el programa principal. Sirven de contexto, pero sus instrucciones de instalación, servicios y publicación **no valen aquí**.
+**Ojo con lo heredado.** `README.es.md`, `docs/estado.md`, `docs/es/estado.md`, `docs/instalacion.md`, `docs/traspaso.md`, `CHANGELOG.md` y `scripts/` describen el programa principal. Sirven de contexto, pero sus instrucciones de instalación, servicios y publicación **no valen aquí**. En `docs/es/arquitectura.md` y `docs/es/fuentes.md`, lo que se dice de las descargas y del *worker* vale para ms-carga-datos, no para el núcleo: gana su README.
 
 ## Las otras ramas del repositorio
 
@@ -78,11 +78,12 @@ Pruebas, con un entorno de Python 3.14 en `.venv` (`pip install -e ".[dev]"` y l
 |---|---|
 | ms-usuarios | `cd servicios/ms-usuarios && ../../.venv/Scripts/python -m pytest` |
 | ms-apuestas | `cd servicios/ms-apuestas && ../../.venv/Scripts/python -m pytest` |
+| ms-carga-datos | `cd servicios/ms-carga-datos && ../../.venv/Scripts/python -m pytest` |
 | gateway | `cd servicios/gateway && ../../.venv/Scripts/python -m pytest` |
 | Núcleo | `.venv/Scripts/python -m pytest`, con `APUESTAS_DATABASE_URL` apuntando a un PostgreSQL de pruebas, **nunca al 5433** |
 | Panel | `cd web && npm test && npm run lint && npm run build` |
 
-Las de ms-usuarios, las de ms-apuestas y algunas del núcleo necesitan ese PostgreSQL de pruebas. Se crea una vez con `docker run -d --name pruebas-db -e POSTGRES_PASSWORD=pruebas -p 127.0.0.1:55432:5432 postgres:19`; la del núcleo es `postgresql+psycopg://postgres:pruebas@127.0.0.1:55432/nucleo_pruebas` (créala y pásale `alembic upgrade head`).
+Las de los tres microservicios y algunas del núcleo necesitan ese PostgreSQL de pruebas. Se crea una vez con `docker run -d --name pruebas-db -e POSTGRES_PASSWORD=pruebas -p 127.0.0.1:55432:5432 postgres:19`; la del núcleo es `postgresql+psycopg://postgres:pruebas@127.0.0.1:55432/nucleo_pruebas` (créala y pásale `alembic upgrade head`).
 
 ## Dónde está cada cosa
 
@@ -92,5 +93,8 @@ Las de ms-usuarios, las de ms-apuestas y algunas del núcleo necesitan ese Postg
 - **Cuentas y contraseñas:** `servicios/ms-usuarios/app/`.
 - **La apuesta del día y el corte:** `servicios/ms-apuestas/app/recomendaciones.py`; los valores, en `x-corte` de `infra/docker-compose.yml`.
 - **Cuándo se elige y se liquida:** `servicios/ms-apuestas/app/tareas.py` y `liquidacion.py`.
-- **La puerta del núcleo:** `src/apuestas/api/interno.py`. Lo que ofrece a ms-apuestas: `interno_apuestas.py`.
+- **Qué se descarga y cuándo:** `servicios/ms-carga-datos/app/sincronizacion.py` (los pasos) y `tareas.py` (el horario). Cada fuente tiene su archivo: `football_data.py` y `bsd.py`.
+- **Cómo llegan los datos al núcleo:** `servicios/ms-carga-datos/app/entrega.py` los manda y `src/apuestas/ingest/lotes.py` los guarda.
+- **Añadir una liga:** en `src/apuestas/core/competitions.py` y en `servicios/ms-carga-datos/app/competiciones.py`. Una prueba avisa si no coinciden.
+- **La puerta del núcleo:** `src/apuestas/api/interno.py`. Lo que ofrece a ms-apuestas, en `interno_apuestas.py`; a ms-carga-datos, en `interno_carga.py`.
 - **La sesión en el panel:** `web/src/lib/session.ts`, `web/src/lib/api.ts` y `web/src/components/ConSesion.tsx`.

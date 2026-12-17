@@ -1,10 +1,10 @@
 # Estado del proyecto universitario
 
-Última actualización: 16-12-2026. Actualízalo al terminar cada cambio.
+Última actualización: 17-12-2026. Actualízalo al terminar cada cambio.
 
 ## Dónde estamos
 
-**Funcionan dos de los tres microservicios, Usuarios y Apuestas**, con el gateway, Eureka, el núcleo en contenedores y el panel. Son el [plan 1](plan-1-usuarios-y-gateway.md) y el [plan 2](plan-2-apuestas.md). La descarga de datos sigue dentro del núcleo hasta la etapa 3.
+**Funcionan los tres microservicios: Usuarios, Apuestas y Carga de datos**, con el gateway, Eureka, el núcleo y el panel. Son el [plan 1](plan-1-usuarios-y-gateway.md), el [plan 2](plan-2-apuestas.md) y el [plan 3](plan-3-carga-de-datos.md). Queda el cierre.
 
 | Etapa | Estado |
 |---|---|
@@ -12,21 +12,24 @@
 | 0. Contenedores | Terminada |
 | 1. Usuarios y gateway | Terminada |
 | 2. Apuestas | Terminada |
-| 3. Carga de datos | [Plan escrito](plan-3-carga-de-datos.md), a la espera del visto bueno del dueño |
+| 3. Carga de datos | Terminada |
 | 4. Cierre | Sin empezar |
 
 ## Qué conviene saber
 
 - **El núcleo ya no sabe de usuarios ni de apuestas.** Se borraron también las capturas, la mesa de agentes, las notas de Claude, Telegram y MCP (decisión del dueño). Siguen en el programa principal y en el historial de git, antes del commit `6f57834`.
+- **El núcleo ya no descarga datos** (17-12-2026). Todo llega por lotes de ms-carga-datos. Solo sale a internet a por los escudos. Ya no existen `apuestas worker`, `apuestas ingest` ni el contenedor `nucleo-worker`.
+- **La clave de BSD la tiene solo ms-carga-datos.**
+- **Un apagón a mitad de una descarga no rompe nada** (pasó el 16-12-2026 y se comprobó): al arrancar, la da por interrumpida, la repite y vuelve a pedir los archivos que quedaron a medias.
 - **El historial de aciertos empezó de cero el 16-12-2026.**
 - **El corte** está en `x-corte` de `infra/docker-compose.yml`, y lo leen el núcleo y ms-apuestas.
 - **Si un servicio está apagado**, la primera petición espera 2 a 4 segundos y las siguientes no: se deja de preguntar durante 10.
-- **Las tablas de ms-usuarios y ms-apuestas se crean solas, pero no cambian solas:** si una tabla con datos necesita una columna nueva, hará falta Alembic.
-- **Copia de antes de quitar las apuestas del núcleo:** `var/backups/nucleo-antes-sin-apuestas.dump`, solo en la PC del dueño.
+- **Las tablas de los tres microservicios se crean solas, pero no cambian solas:** si una tabla con datos necesita una columna nueva, hará falta Alembic.
+- **Copias del núcleo**, solo en la PC del dueño, en `var/backups/`: `nucleo-antes-sin-apuestas.dump` y `nucleo-antes-sin-descargas.dump`.
 - **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta. El menú del panel no cambia con el rol nuevo hasta volver a entrar.
 - **Entrar y Crear cuenta van centradas** y comparten el mismo ancho (`web/src/components/cuenta/Entrar.tsx`): si cambia una, cambia la otra.
 - **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
-- **BSD:** la clave del `.env` es la misma que usa el programa principal, que gasta unas 6.000 de las 7.500 peticiones diarias en bajar su historial. Aquí solo se baja lo del día y hasta 40 partidos recientes sin detalle. El historial viene de una copia.
+- **BSD:** la clave del `.env` es la misma que usa el programa principal, que gasta unas 6.000 de las 7.500 peticiones diarias en bajar su historial. Aquí el tope es de 1.200 (`BSD_MAX_DIA`) y solo se baja lo del día y hasta 40 partidos recientes sin detalle. El historial viene de una copia.
 
 ## Detalles menores por resolver
 
@@ -48,6 +51,7 @@ De las revisiones independientes de los planes 1 y 2; los demás fallos que enco
 | 16-12-2026 | Vistas: registro, login, perfil y una página donde el ADMIN ve las cuentas, las activa o desactiva y cambia su rol |
 | 16-12-2026 | Vive en `app-apuestas-universidad`, en una rama nueva. Es un proyecto aparte del principal |
 | 16-12-2026 | Con Eureka; el resto de lo propuesto se queda como estaba |
+| 16-12-2026 | Aprobado el plan de Carga de datos: el núcleo deja de descargar y OddsPapi se queda fuera |
 | 16-12-2026 | Se borra del núcleo lo que estaba apagado (agentes, capturas, Telegram y MCP) y el historial de aciertos empieza de cero |
 
 ## La PC del dueño
@@ -58,6 +62,4 @@ De las revisiones independientes de los planes 1 y 2; los demás fallos que enco
 
 ## Siguiente paso
 
-1. Que el dueño apruebe el [plan 3](plan-3-carga-de-datos.md). Hay que preguntarle por la tabla «Decisiones de este plan».
-2. Ejecutarlo tarea por tarea.
-3. Etapa 4: cierre, con capturas y guion de la demostración.
+Etapa 4, el cierre: capturas y guion de la demostración para la clase. Antes de empezar, hay que acordarlo con el dueño.

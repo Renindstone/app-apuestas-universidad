@@ -2,7 +2,7 @@
 
 Análisis de apuestas de fútbol antes del partido: descarga datos gratuitos, estima probabilidades con un modelo estadístico y las compara con las cuotas de las casas. Esta rama toma el programa [Popepo-Bet](https://github.com/Renindstone/Popepo-Bet), que funciona como un solo bloque, y separa tres de sus partes en microservicios.
 
-> **Estado: funcionan Usuarios, Apuestas, el gateway con JWT, Eureka y el panel.** Falta Carga de datos, que de momento sigue dentro del núcleo. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
+> **Estado: funcionan los tres microservicios**, con el gateway, Eureka, el núcleo y el panel. Queda el cierre: capturas y guion de la demostración. Avance en [docs/universidad/estado.md](docs/universidad/estado.md).
 
 ## Las piezas
 
@@ -10,7 +10,7 @@ Análisis de apuestas de fútbol antes del partido: descarga datos gratuitos, es
 |---|---|---|---|---|
 | [**ms-usuarios**](servicios/ms-usuarios/README.md) | 8081 | Registro, login con JWT, perfil, banca y administración de cuentas | `usuarios_db` | Sí |
 | [**ms-apuestas**](servicios/ms-apuestas/README.md) | 8083 | Apuesta del día, mis apuestas, liquidación y rendimiento | `apuestas_db` | Sí |
-| **ms-carga-datos** | 8082 | Descarga resultados, calendario, cuotas y alineaciones. Solo ADMIN | `carga_db` | Etapa 3 |
+| [**ms-carga-datos**](servicios/ms-carga-datos/README.md) | 8082 | Descarga resultados, calendario, cuotas y alineaciones, y se los entrega al núcleo. Solo ADMIN | `carga_db` | Sí |
 | [API gateway](servicios/gateway/README.md) | 8080 | Única entrada: valida el JWT, comprueba el rol y enruta | No tiene | Sí |
 | [Eureka](servicios/discovery-server/README.md) | 8761 | Registro donde se apuntan los servicios | No tiene | Sí |
 | Núcleo (`src/apuestas`) | 8084 | El resto del programa: partidos, modelo y sorpresas | `nucleo_db` | Sí |
@@ -35,7 +35,7 @@ Hace falta [Docker Desktop](https://www.docker.com/products/docker-desktop/) enc
 
 Con la base recién creada no hay partidos ni modelo, y la portada dice que no está entrenado. Hay dos formas de llenarla:
 
-- **Sin copia:** entra como `admin`, ve a «Datos» y pulsa «Sincronizar». Baja la temporada y entrena el modelo en unos minutos. Sin una clave gratuita de BSD en el `.env` pueden faltar los próximos partidos.
+- **Sin copia:** no hay que hacer nada. Medio minuto después de arrancar, ms-carga-datos empieza a bajar 4 temporadas de resultados y, al terminar, se entrena el modelo. Con clave de BSD tarda una media hora, casi toda en el calendario. El avance se ve en «Datos», entrando como `admin`. La clave es gratuita y conviene ponerla en el `.env` antes de encender por primera vez: sin ella no hay alineaciones, bajas ni copas.
 - **Con una copia del programa principal:** trae todo el historial.
 
   ```bash
@@ -54,7 +54,7 @@ docker compose -f infra/docker-compose.yml --env-file .env logs -f gateway   # q
 docker compose -f infra/docker-compose.yml --env-file .env down          # apagar; los datos se conservan
 ```
 
-`infra/probar.sh` crea una cuenta, registra una apuesta, comprueba los permisos y apaga el núcleo, ms-apuestas y ms-usuarios, uno a uno, para ver que el resto sigue funcionando. Deja una cuenta `prueba…` desactivada cada vez que se ejecuta. **No uses `down -v`**: borra las bases de datos.
+`infra/probar.sh` crea una cuenta, registra una apuesta, comprueba los permisos y apaga el núcleo, ms-apuestas, ms-carga-datos y ms-usuarios, uno a uno, para ver que el resto sigue funcionando. Deja una cuenta `prueba…` desactivada cada vez que se ejecuta. **No uses `down -v`**: borra las bases de datos.
 
 ## Si algo falla
 
@@ -65,6 +65,7 @@ docker compose -f infra/docker-compose.yml --env-file .env down          # apaga
 | El panel dice que no hay conexión con el servidor | Mira con `ps` si el gateway está encendido |
 | «… no está disponible ahora» | Ese servicio está apagado o arrancando. En http://localhost:8761 se ve quién está registrado; al encender, espera medio minuto |
 | Cambiaste `ADMIN_CLAVE` y no te deja entrar | Solo se usa la primera vez, al crear la cuenta `admin`. Después, la contraseña se cambia en «Mi cuenta» |
+| «Datos» dice que hay lotes en espera | El núcleo está apagado u ocupado. No se pierde nada: se entregan solos, uno tras otro, cuando vuelve |
 | Algún contenedor se reinicia solo | Suele ser falta de memoria: comprueba los 6 GB de Docker Desktop |
 
 ## Para trabajar en el proyecto
