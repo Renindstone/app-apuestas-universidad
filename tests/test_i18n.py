@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from apuestas.api import i18n
 from apuestas.api.app import app
 from apuestas.config import get_settings
-from apuestas.services import analysis, picks, radar
+from apuestas.services import analysis, queries, radar
 
 
 def test_every_market_label_has_its_english_name():
@@ -27,8 +27,6 @@ def test_every_market_label_has_its_english_name():
     ("aproximado: Tarjetas: Más de 4.5, Córners: Más de 9.5 se combina como si no dependiera del resultado",
      "approximate: Cards: Over 4.5, Corners: Over 9.5 combined as if it did not depend on the result"),
     (radar.NOTE, i18n.EXACT[radar.NOTE]),
-    (picks.NO_PICK_NOTE, i18n.EXACT[picks.NO_PICK_NOTE]),
-    (picks.NO_ODDS_NOTE, i18n.EXACT[picks.NO_ODDS_NOTE]),
 ])
 def test_text_is_translated(es, en):
     assert i18n.text(es) == en
@@ -45,16 +43,17 @@ def test_only_values_are_translated():
 
 
 @pytest.mark.parametrize(("header", "detail"), [
-    ("en", "Missing user."),
-    ("en-GB,en;q=0.9", "Missing user."),
-    ("es", "Falta el usuario."),
-    (None, "Falta el usuario."),
+    ("en", "No crest"),
+    ("en-GB,en;q=0.9", "No crest"),
+    ("es", "Sin escudo"),
+    (None, "Sin escudo"),
 ])
 def test_api_answers_in_the_language_asked(header, detail, monkeypatch):
-    # Sin usuario responde 401: un error que no necesita la BD
+    # Un error que no necesita la BD
+    monkeypatch.setattr(queries, "team_logo", lambda _id: (_ for _ in ()).throw(FileNotFoundError()))
     monkeypatch.setattr(get_settings(), "clave_interna", "secreta")
     headers = {"X-Clave-Interna": "secreta", **({"Accept-Language": header} if header else {})}
-    r = TestClient(app).get("/status", headers=headers)
-    assert r.status_code == 401
-    assert r.json() == {"error": "NO_AUTORIZADO", "detalle": detail}
+    r = TestClient(app).get("/teams/1/logo", headers=headers)
+    assert r.status_code == 404
+    assert r.json() == {"error": "NO_ENCONTRADO", "detalle": detail}
     assert "Accept-Language" in r.headers["vary"]

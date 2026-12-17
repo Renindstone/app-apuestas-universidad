@@ -143,6 +143,17 @@ def test_un_get_prueba_con_otra_copia_y_un_post_no(api, servicios):
     assert sorted(api.post("/api/futbol/odds/evaluate", json={}, headers=ANA).status_code for _ in range(2)) == [418, 503]
 
 
+def test_si_solo_hay_una_copia_no_se_prueba_dos_veces(api, servicios):
+    """Son 2 segundos de espera por intento, y el segundo iría al mismo sitio."""
+    main.registro.guardar({"NUCLEO": ["http://n1:8084"]})
+    servicios.caidos = {"n1"}
+    intentos = []
+    direccion = main.registro.direccion
+    main.registro.direccion = lambda s: intentos.append(s) or direccion(s)
+    assert error(api.get("/api/futbol/matches", headers=ANA)) == (503, "SERVICIO_NO_DISPONIBLE")
+    assert intentos.count("NUCLEO") == 1
+
+
 def test_si_eureka_se_cae_usa_la_ultima_direccion():
     r = Registro()
     r.guardar({"NUCLEO": ["http://n1:8084"]})

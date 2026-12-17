@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from apuestas.betting import odds as om
-from apuestas.betting.settlement import profit, settle
+from apuestas.betting.settlement import settle
 from apuestas.models import distributions as dist
 from apuestas.services.match_model import MatchModel
 
@@ -116,13 +116,6 @@ def _finished(hg: int, ag: int):
 )
 def test_settlement_goal_markets(score, market, sel, line, expected):
     assert settle(None, _finished(*score), market, sel, line) == expected
-
-
-def test_profit():
-    assert profit("win", 10, 2.5) == 15.0
-    assert profit("half_win", 10, 2.0) == 5.0
-    assert profit("half_loss", 10, 2.0) == -5.0
-    assert profit("push", 10, 2.0) == 0.0
 
 
 def test_bet_eval_is_json_serializable():

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Pone en el núcleo una copia de la base del programa principal y reentrena el modelo. REEMPLAZA todo lo que el núcleo
-# tenga, también las apuestas y la banca que los usuarios hayan guardado aquí. Las cuentas no: están en ms-usuarios.
+# tenga. Las cuentas y las apuestas no se tocan: están en ms-usuarios y ms-apuestas. Las apuestas guardan el número de cada
+# partido, así que la copia tiene que ser del mismo programa que la anterior.
 # Si la copia no sirve, no toca nada: la carga en una base nueva y solo al final cambia una por otra.
-# No copia usuarios, apuestas de personas, capturas ni textos de agentes.
+# No copia usuarios, apuestas de personas, capturas ni textos de agentes; esas tablas se quitan al arrancar el núcleo.
 #   pg_dump -Fc -f var/nucleo.dump <dirección de la base del programa principal>
 #   infra/cargar-nucleo.sh var/nucleo.dump
 set -euo pipefail
 COPIA="$(realpath "${1:?Indica la copia: infra/cargar-nucleo.sh var/nucleo.dump}")"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 DC=(docker compose -f infra/docker-compose.yml --env-file .env)
-PRIVADAS='app_user|user_bet|user_bet_leg|odds_capture|pick_review|review_vote|ai_note'
+PRIVADAS='app_user|pick|user_bet|user_bet_leg|odds_capture|pick_review|review_vote|ai_note'
 
 "${DC[@]}" up -d --wait nucleo-db
 "${DC[@]}" exec -T nucleo-db sh -c 'cat > /tmp/copia.dump' < "$COPIA"

@@ -13,15 +13,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from apuestas.db import models as m
-from apuestas.db.session import session_scope
-from apuestas.services import predictions, queries, radar, weekly
+from apuestas.services import predictions, radar, weekly
 
-LOST = ("loss", "half_loss")
 MAX_PLAYERS = 3
-
-
-def analyze(s: Session, pick: m.Pick) -> dict:
-    return {"pick_id": pick.id, "result": pick.result, **match_report(s, pick.match, pick.created_at)}
 
 
 def match_report(s: Session, mt: m.Match, created_at: datetime) -> dict:
@@ -55,10 +49,3 @@ def match_report(s: Session, mt: m.Match, created_at: datetime) -> dict:
     return out
 
 
-def get(pick_id: int) -> dict:
-    """«Por qué falló» de una apuesta del día perdida (o medio perdida)."""
-    with session_scope() as s:
-        pick = s.get(m.Pick, pick_id)
-        if pick is None or not pick.was_pick_of_day or pick.result not in LOST:
-            raise queries.NotFound(f"La apuesta {pick_id} no es una apuesta del día perdida")
-        return analyze(s, pick)

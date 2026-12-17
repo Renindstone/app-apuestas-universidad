@@ -233,8 +233,7 @@ def _merge_matches(s: Session, a: m.Match, b: m.Match, drop_team: int, keep_team
         else:
             r.match_id = keep.id
     s.flush()
-    for model in (m.OddsSnapshot, m.Pick, m.UserBet, m.UserBetLeg, m.OddsCapture):
-        s.execute(update(model).where(model.match_id == gone.id).values(match_id=keep.id))
+    s.execute(update(m.OddsSnapshot).where(m.OddsSnapshot.match_id == gone.id).values(match_id=keep.id))
     s.execute(update(m.EntityAlias).where(m.EntityAlias.entity_type == "match", m.EntityAlias.entity_id == gone.id)
               .values(entity_id=keep.id))
     s.execute(update(m.MergedMatch).where(m.MergedMatch.nuevo_id == gone.id).values(nuevo_id=keep.id))

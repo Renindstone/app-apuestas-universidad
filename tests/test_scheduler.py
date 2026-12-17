@@ -35,10 +35,10 @@ def test_missed_jobs_after_a_night_switched_off(state):
     scheduler._state_path().write_text("{" + ",".join(f'"{k}": "{stamp}"' for k in scheduler.DAILY_JOBS) + "}")
 
     now = datetime(2026, 10, 20, 7, 44, tzinfo=LIMA)
-    # resultados (05:30) no corrió; la previa y la apuesta del día de ayer sí. El historial va cada hora, no se recupera
+    # resultados (05:30) no corrió; la previa de ayer sí. El historial va cada hora, no se recupera
     assert scheduler.missed_jobs(now) == ["results"]
     later = datetime(2026, 10, 20, 9, 30, tzinfo=LIMA)
-    assert scheduler.missed_jobs(later) == ["results", "preview", "daily_pick"]
+    assert scheduler.missed_jobs(later) == ["results", "preview"]
     assert "backfill" not in scheduler.DAILY_JOBS
 
 
@@ -88,7 +88,6 @@ def test_lineup_checks_fire_once_at_each_point():
     assert len(fired) == 5 and 50 <= fired[3] <= 52
 
 
-
 def test_lineup_search_retries_until_the_official_xi(state, monkeypatch):
     """A 50 minutos del inicio se vuelve a buscar el once de un partido con el último once de FotMob (lastStarting11,
     que se guarda como probable) o sin once; el que ya tiene el oficial (standard) no se vuelve a pedir, y los de la
@@ -101,7 +100,6 @@ def test_lineup_search_retries_until_the_official_xi(state, monkeypatch):
 
     from apuestas.db import models as m
     from apuestas.ingest import fotmob, store
-    from apuestas.services import picks
 
     class NaiveClock(datetime):
         """SQLite devuelve las fechas sin zona horaria: la tarea también las ve así."""
@@ -153,9 +151,7 @@ def test_lineup_search_retries_until_the_official_xi(state, monkeypatch):
         searched = []
         monkeypatch.setattr(scheduler, "datetime", NaiveClock)
         monkeypatch.setattr(scheduler, "session_scope", scope)
-        monkeypatch.setattr(scheduler, "_last_pod", {})
         monkeypatch.setattr(scheduler.pipeline, "sync_details", lambda **k: searched.extend(k["match_ids"]))
-        monkeypatch.setattr(picks, "generate", lambda: {"date": "2026-10-25", "pick_of_day": None})
         scheduler.job_lineups()
     assert sorted(searched) == sorted([ids["lastStarting11"], ids[None]])
 
@@ -214,25 +210,3 @@ def test_same_job_does_not_run_twice_at_once(state):
     assert results() is None and calls == [1]
 
 
-def test_la_mesa_corre_despues_de_buscar_alineaciones(monkeypatch):
-    """Regresión del 21-11-2026: las dos tareas corrían en el mismo minuto, la mesa miraba antes de que se confirmara la
-    alineación y no empezaba hasta 5 minutos después. Ahora corre 2 minutos después de cada búsqueda de alineaciones."""
-    from apscheduler.schedulers.blocking import BlockingScheduler
-
-    from apuestas.services import verdict
-
-    monkeypatch.setattr(BlockingScheduler, "start", lambda self: None)  # que no se quede corriendo
-    monkeypatch.setattr(verdict, "reset_running", lambda: 0)
-    scheduler.run()
-    base = datetime(2026, 11, 21, 11, 9, 30, tzinfo=LIMA)
-
-    def next_minutes(job_id):
-        trigger, when, out = scheduler._sched.get_job(job_id).trigger, base, []
-        for _ in range(3):
-            when = trigger.get_next_fire_time(None, when)
-            out.append(when.strftime("%H:%M"))
-            when = when.replace(second=1)
-        return out
-
-    assert next_minutes("lineups") == ["11:10", "11:15", "11:20"]
-    assert next_minutes("verdict") == ["11:12", "11:17", "11:22"]

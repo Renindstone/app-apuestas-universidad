@@ -1,6 +1,6 @@
 """Sincronización manual desde el panel (botón «Sincronizar» de Datos).
 
-Hace lo mismo que las tareas de las 05:30 y las 08:30 con las fuentes gratuitas (BSD y football-data), liquida y reentrena el modelo. **No usa OddsPapi**: cada petición gasta cupo (250 al mes) y sus cuotas ya
+Hace lo mismo que las tareas de las 05:30 y las 08:30 con las fuentes gratuitas (BSD y football-data), y reentrena el modelo. **No usa OddsPapi**: cada petición gasta cupo (250 al mes) y sus cuotas ya
 se bajan a las 08:30. Corre en segundo plano dentro de la API, una vez a la vez, con una pausa de `COOLDOWN` entre una
 y otra para no cargar a las fuentes, y no arranca si el worker está descargando.
 """
@@ -32,7 +32,6 @@ def steps() -> list[tuple[str, Callable[[], object]]]:
     from apuestas.core.competitions import season_start_year
     from apuestas.ingest import pipeline
     from apuestas.models.fitting import fit_all, save_bundle, store_team_ratings
-    from apuestas.services.picks import settle_all
 
     cur = season_start_year(datetime.now(UTC).date())
 
@@ -46,7 +45,6 @@ def steps() -> list[tuple[str, Callable[[], object]]]:
         ("Resultados y cuotas de cierre de football-data", lambda: pipeline.sync_football_data([cur])),
         ("Equipos duplicados", pipeline.merge_duplicate_teams),
         ("Detalles de los partidos jugados", lambda: pipeline.sync_details(days_ahead=1, backfill_limit=150)),
-        ("Liquidación de apuestas", settle_all),
         ("Alineaciones, bajas y árbitros de los próximos partidos",
          lambda: pipeline.sync_details(days_ahead=4, backfill_limit=0, force_upcoming=True)),
         ("Cuotas de bet365 de football-data", pipeline.sync_upcoming_odds),

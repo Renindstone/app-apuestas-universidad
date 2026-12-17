@@ -3,6 +3,7 @@
 import asyncio
 import itertools
 import logging
+import time
 from typing import Any
 
 import httpx
@@ -12,6 +13,7 @@ from app.errores import ErrorApi
 
 log = logging.getLogger("uvicorn.error")
 CADA_S = 5
+RECUERDO_CAIDO_S = 10  # a un servicio que no contesta no se le vuelve a preguntar enseguida: cada intento son 2 segundos
 NUCLEO, USUARIOS = "NUCLEO", "MS-USUARIOS"
 
 
@@ -25,10 +27,11 @@ class Directorio:
     def guardar(self, vivas: dict[str, list[str]]) -> None:
         self._direcciones = self._direcciones | vivas
 
-    def direccion(self, servicio: str) -> str | None:
-        """Una copia del servicio, por turnos."""
-        copias = self._direcciones.get(servicio)
-        return copias[next(self._turno) % len(copias)] if copias else None
+    def copias(self, servicio: str) -> list[str]:
+        """Las copias del servicio, empezando cada vez por una distinta."""
+        copias = self._direcciones.get(servicio, [])
+        i = next(self._turno) % len(copias) if copias else 0
+        return copias[i:] + copias[:i]
 
     @staticmethod
     def leer(datos: dict) -> dict[str, list[str]]:
@@ -41,6 +44,8 @@ class Directorio:
 
 
 directorio = Directorio()
+reloj = time.monotonic
+_caidos: dict[str, float] = {}  # servicio -> cuándo se le puede volver a preguntar
 # Menos que los 30 segundos que espera el gateway: así quien usa el panel recibe el motivo
 cliente = httpx.Client(timeout=httpx.Timeout(25, connect=2))
 
@@ -63,10 +68,10 @@ async def seguir(url: str) -> None:
 def llamar(servicio: str, metodo: str, ruta: str, *, idioma: str | None = None, **datos) -> Any:
     """Lo que contesta otro servicio. Sus errores de datos (400, 404) y su «no disponible» (503) llegan tal cual."""
     cabeceras = {"X-Clave-Interna": ajustes.clave_interna} | ({"Accept-Language": idioma} if idioma else {})
-    for _ in range(2):  # si una copia no conecta, se prueba con otra: la petición no llegó a hacerse
-        base = directorio.direccion(servicio)
-        if base is None:
-            break
+    if reloj() < _caidos.get(servicio, 0):
+        raise _caido(servicio)
+    copias = directorio.copias(servicio)[:2]
+    for base in copias:  # si una copia no conecta, se prueba con otra: la petición no llegó a hacerse
         try:
             r = cliente.request(metodo, base + ruta, headers=cabeceras, **datos)
         except (httpx.ConnectError, httpx.ConnectTimeout):
@@ -82,7 +87,9 @@ def llamar(servicio: str, metodo: str, ruta: str, *, idioma: str | None = None, 
         except (ValueError, KeyError, TypeError):
             pass
         log.error("%s respondió %s a %s %s", servicio, r.status_code, metodo, ruta)
-        break
+        raise _caido(servicio)
+    if copias:
+        _caidos[servicio] = reloj() + RECUERDO_CAIDO_S
     raise _caido(servicio)
 
 

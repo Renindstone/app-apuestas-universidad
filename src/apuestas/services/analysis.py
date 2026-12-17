@@ -750,7 +750,7 @@ def evaluate_user_odds_many(
     s: Session, bundle: ModelBundle, match: m.Match,
     items: list[tuple[str, str, float | None, float, str, int | None]],
 ) -> tuple[MatchAnalysis, list[BetEval | ValueError]]:
-    """Evalúa varias cuotas del mismo partido con un solo análisis (p.ej. todas las de una captura).
+    """Evalúa varias cuotas del mismo partido con un solo análisis (p.ej. todas las de una casa).
 
     Cada elemento es (mercado, selección, línea, cuota, casa, id_jugador). Una cuota con un mercado o línea
     no válidos devuelve su ValueError en su posición, sin impedir evaluar las demás.

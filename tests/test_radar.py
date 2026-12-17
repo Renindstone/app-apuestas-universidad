@@ -152,18 +152,6 @@ def test_sin_radar_sin_avisos(s):
     assert radar.alerts_for_match(s, upcoming_match(s, a, b), AS_OF, {}) == []
 
 
-def test_attach_alerts_pone_la_lista_en_todo():
-    from apuestas.services import picks
-
-    report = {"matches": [{"match_id": 1}, {"match_id": 2}], "value_bets": [{"match_id": 1}, {"match_id": 2}],
-              "pick_of_day": {"match_id": 1}}
-    aviso = {"team_id": 9, "kind": "baja"}
-    picks.attach_alerts(report, {1: [aviso]})
-    assert report["matches"][0]["alerts"] == [aviso] and report["matches"][1]["alerts"] == []
-    assert report["value_bets"][0]["alerts"] == [aviso] and report["value_bets"][1]["alerts"] == []
-    assert report["pick_of_day"]["alerts"] == [aviso]
-
-
 def test_proximos_partidos_llevan_avisos(s, monkeypatch):
     from contextlib import contextmanager
 

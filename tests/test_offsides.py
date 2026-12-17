@@ -2,7 +2,6 @@
 
 from datetime import datetime
 
-import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -43,10 +42,3 @@ def test_liquidacion_de_offsides():
         assert settle(s, mt, "ou_offsides", "over", 6.5) == "win"
         assert settle(s, mt, "ou_offsides_away", "under", 4.5) == "loss"
         assert settle(s, mt, "ou_offsides_home", "over", 1.0) == "push"
-
-
-@pytest.mark.parametrize("market", ["ou_offsides", "ou_offsides_home"])
-def test_la_linea_hace_falta(market):
-    from apuestas.betting.settlement import needs_line
-
-    assert needs_line(market)

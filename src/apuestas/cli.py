@@ -144,22 +144,6 @@ def backtest(
 
 
 @app.command()
-def picks(day: str = typer.Option(None, help="AAAA-MM-DD (hoy por defecto)"), send: bool = False) -> None:
-    """Calcula las apuestas con valor y la apuesta del día."""
-    from datetime import date
-
-    from apuestas.bot import telegram
-    from apuestas.services import picks as picks_service
-
-    _logging(False)
-    rep = picks_service.generate(date.fromisoformat(day) if day else None)
-    text = telegram.fmt_pick_report(rep)
-    console.print(text.replace("<b>", "").replace("</b>", ""))
-    if send:
-        telegram.send(text)
-
-
-@app.command()
 def semana(dia: str = typer.Option(None, "--semana", help="AAAA-MM-DD de cualquier día de la semana (esta por defecto)"),
            mes: bool = typer.Option(False, "--mes", help="Las 4 semanas completas que terminan en esa semana"),
            as_json: bool = typer.Option(False, "--json")) -> None:
@@ -186,17 +170,12 @@ def semana(dia: str = typer.Option(None, "--semana", help="AAAA-MM-DD de cualqui
 
 
 @app.command()
-def analyze(match: str, as_json: bool = typer.Option(False, "--json")) -> None:
+def analyze(match: str) -> None:
     """Analiza un partido: 'Arsenal vs Chelsea', 'Arsenal' o un id."""
-    from apuestas.bot import telegram
     from apuestas.services import queries
 
     _logging(False)
-    data = queries.match_analysis(match)
-    if as_json:
-        _print_json(data)
-    else:
-        console.print(telegram.fmt_analysis(data).replace("<b>", "").replace("</b>", ""))
+    _print_json(queries.match_analysis(match))
 
 
 @app.command()
@@ -210,29 +189,11 @@ def evaluate(match: str, market: str, selection: str, odds: float, line: float =
 
 
 @app.command()
-def settle() -> None:
-    """Liquida picks y apuestas de partidos terminados."""
-    from apuestas.services.picks import settle_all
-
-    _logging(False)
-    _print_json(settle_all())
-
-
-@app.command()
 def status() -> None:
     """Estado de las fuentes de datos y del modelo."""
     from apuestas.services import queries
 
     _print_json(queries.data_status())
-
-
-@app.command()
-def mcp(http: bool = False, host: str = "127.0.0.1", port: int = 8765, public_url: str = typer.Option(None)) -> None:
-    """Servidor MCP (stdio por defecto; --http para otros usuarios, cada uno con su clave)."""
-    from apuestas.mcp_server.server import run
-
-    logging.basicConfig(level=logging.WARNING)
-    run(http=http, host=host, port=port, public_url=public_url)
 
 
 @app.command()
@@ -244,17 +205,8 @@ def api(host: str = "127.0.0.1", port: int = 8000) -> None:
 
 
 @app.command()
-def bot() -> None:
-    """Bot de Telegram (consultas)."""
-    from apuestas.bot.telegram import poll_forever
-
-    _logging(False)
-    poll_forever()
-
-
-@app.command()
 def worker() -> None:
-    """Tareas programadas (ingesta diaria, apuesta del día, alineaciones, archivo)."""
+    """Tareas programadas (ingesta diaria, alineaciones, resultados, archivo)."""
     from apuestas.jobs.scheduler import run
 
     _logging(False)
@@ -288,29 +240,6 @@ def archive_query(sql: str) -> None:
     from apuestas.archive.seasons import query_archive
 
     console.print(query_archive(sql).to_string())
-
-
-user_app = typer.Typer(help="Usuarios y sus claves de acceso", no_args_is_help=True)
-app.add_typer(user_app, name="user")
-
-
-@user_app.command("create-key")
-def user_create_key(username: str) -> None:
-    """Crea (o renueva) la clave de un usuario. Se muestra una sola vez."""
-    from apuestas.db.session import session_scope
-    from apuestas.services.tracker import create_api_key
-
-    with session_scope() as s:
-        key = create_api_key(s, username)
-    console.print(f"Clave para [bold]{username}[/bold]: {key}\nGuárdala: no se puede volver a mostrar.")
-
-
-@user_app.command("bankroll")
-def user_bankroll(username: str, amount: float, currency: str = "PEN") -> None:
-    """Fija la banca de un usuario."""
-    from apuestas.services import queries
-
-    _print_json(queries.set_bankroll(username, amount, currency))
 
 
 teams_app = typer.Typer(help="Equipos duplicados entre fuentes", no_args_is_help=True)
@@ -351,36 +280,6 @@ def teams_merge_safe() -> None:
 
     _logging(False)
     console.print(f"{pipeline.merge_duplicate_teams()} equipos fusionados. Vuelve a entrenar: apuestas train")
-
-
-captures_app = typer.Typer(help="Capturas de cuotas que lee una IA", no_args_is_help=True)
-app.add_typer(captures_app, name="capturas")
-
-
-@captures_app.command("lista")
-def captures_list(user: str = typer.Option(None, help="Usuario (por defecto el principal)")) -> None:
-    """Últimas capturas subidas y su estado."""
-    from apuestas.config import get_settings
-    from apuestas.services import captures
-
-    rows = captures.list_for(user or get_settings().default_user, 20)
-    _print_json([{k: r[k] for k in ("id", "status", "created_local", "match_hint", "summary", "error")} for r in rows])
-
-
-@captures_app.command("procesar")
-def captures_process(capture_id: int) -> None:
-    """Procesa ahora una captura pendiente o con error, con el motor configurado (sin pasar por la API)."""
-    from apuestas.config import get_settings
-    from apuestas.services import capture_engines, captures
-
-    _logging(False)
-    owner = captures.owner(capture_id)
-    if owner is None:
-        raise typer.BadParameter(f"No existe la captura {capture_id}")
-    if captures.get(owner, capture_id)["status"] == "error":
-        captures.reset_for_retry(owner, capture_id)
-    info = capture_engines.process(capture_id)
-    _print_json({"motor": get_settings().captures_engine, **info, "captura": captures.get(owner, capture_id)})
 
 
 if __name__ == "__main__":

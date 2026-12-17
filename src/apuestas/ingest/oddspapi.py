@@ -14,8 +14,6 @@ La API solo admite una casa por petición y **como mucho 5 torneos** por petici�
   Turquía, casi cada día), 2 llamadas por casa. Nombres de equipos (participants), torneos y mercados se piden una vez por semana;
 - el worker la lanza una vez al día (08:30) → con 2 casas, unas 70-112 llamadas al mes más ~12 de catálogos
   (con el calendario de 2025-26; antes de Portugal y Bélgica, 38-68);
-- y, para el CLV, una de Pinnacle unos 15 min antes de cada hora de inicio con apuestas abiertas que pasan el
-  corte, como mucho `oddspapi_closing_per_day` al día (3: unas 40-90 al mes; `sync_closing`).
 
 Probado con una clave real (19-10-2026). Los mercados se reconocen por su tipo (`marketType`) y su nombre exacto:
 goles, ambos marcan, hándicaps asiático y europeo, y córners y tarjetas (total, por equipo y hándicap).
@@ -327,6 +325,3 @@ def sync_upcoming(books: list[str] | None = None, codes: set[str] | None = None,
     return n
 
 
-def sync_closing(codes: set[str]) -> int:
-    """Pinnacle poco antes del inicio, para el CLV (`picks.closing_reference`): 1 petición por cada 5 torneos."""
-    return sync_upcoming(books=["pinnacle"], codes=codes, ttl=300)

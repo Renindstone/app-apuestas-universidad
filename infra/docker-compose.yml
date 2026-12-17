@@ -24,7 +24,6 @@ x-nucleo: &nucleo
     <<: *corte
     APUESTAS_DATABASE_URL: postgresql+psycopg://nucleo:${NUCLEO_DB_CLAVE:?Falta NUCLEO_DB_CLAVE en el .env}@nucleo-db:5432/nucleo_db
     APUESTAS_BSD_KEY: ${APUESTAS_BSD_KEY:-}
-    APUESTAS_CAPTURES_ENGINE: none
     APUESTAS_CLAVE_INTERNA: ${CLAVE_INTERNA:?Falta CLAVE_INTERNA en el .env}
     APUESTAS_EUREKA_URL: http://eureka:8761/eureka
   volumes: [nucleo-var:/app/var]

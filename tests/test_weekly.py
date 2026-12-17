@@ -167,11 +167,9 @@ def test_old_week_without_previas_has_no_players(s, monkeypatch):
     assert all(sl["player"] is None for sl in r["eleven"]["slots"])
 
 
-def test_mcp_and_api_expose_the_week():
+def test_api_exposes_the_week():
     from apuestas.api.app import app
-    from apuestas.mcp_server.server import build
 
-    assert "resumen_semana" in {t.name for t in build()._tool_manager.list_tools()}
     assert "/week" in set(app.openapi()["paths"])
 
 

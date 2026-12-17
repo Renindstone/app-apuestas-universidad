@@ -8,19 +8,12 @@ from sqlalchemy.orm import Session
 from apuestas.db import models as m
 from apuestas.models import distributions as dist
 
-RESULT_PROFIT = {"win": 1.0, "half_win": 0.5, "push": 0.0, "void": 0.0, "half_loss": -0.5, "loss": -1.0}
 STAT_COLUMNS = {"goals": "goals", "shots": "shots", "sot": "shots_on_target", "shots_on_target": "shots_on_target",
                 "corners": "corners", "fouls": "fouls", "cards": "cards", "offsides": "offsides"}
 PLAYER_COLUMNS = {"player_shots": ("shots",), "player_sot": ("shots_on_target",), "player_fouls": ("fouls_committed",),
                   "player_goal": ("goals",), "player_assist": ("assists",), "player_goal_assist": ("goals", "assists"),
                   "player_card": ("yellow_cards",)}
 YES = ("yes", "si", "sí")
-
-
-def needs_line(market: str) -> bool:
-    """Hándicap asiático, hándicap (3 vías) y Más/Menos de equipo no se pueden liquidar sin su línea. Las props de
-    jugador usan 0.5 si no la llevan."""
-    return market.lower().split("_", 1)[0] in ("ah", "eh", "ou")
 
 
 def _team_value(st: m.TeamMatchStats | None, stat: str) -> int | None:
@@ -106,34 +99,3 @@ def settle(s: Session, match: m.Match, market: str, selection: str, line: float 
         o = dist.over({value: 1.0}, line) if selection == "over" else dist.under({value: 1.0}, line)
         return _from_outcome(o)
     return None
-
-
-def profit(result: str, stake: float, odds: float) -> float:
-    k = RESULT_PROFIT[result]
-    return round(stake * k * (odds - 1) if k > 0 else stake * k, 2)
-
-
-def combo_profit(stake: float, total_odds: float, legs: list[tuple[str | None, float | None]]) -> tuple[str, float] | None:
-    """Resultado y beneficio de una combinada a partir del resultado de cada selección y su cuota.
-
-    Basta una selección perdida para perderla, aunque falten partidos. Si alguna se devuelve (push/void) o sale a
-    medias (hándicap de cuarto), la cuota total se ajusta en proporción a la cuota de esa selección, como hacen las
-    casas; si no se conoce su cuota, se deja la total. None si aún faltan selecciones por resolver.
-    """
-    if any(res == "loss" for res, _ in legs):
-        return "loss", round(-stake, 2)
-    if any(res is None for res, _ in legs):
-        return None
-    factor = 1.0
-    for res, odds in legs:
-        if res == "win" or odds is None or odds <= 1:
-            continue
-        factor *= {"push": 1 / odds, "void": 1 / odds, "half_win": (1 + odds) / (2 * odds),
-                   "half_loss": 0.5 / odds}[res]
-    payout = stake * total_odds * factor
-    profit_ = round(payout - stake, 2)
-    if all(res in ("push", "void") for res, _ in legs):
-        return "void", 0.0
-    if profit_ > 0:
-        return "win", profit_
-    return ("push", 0.0) if profit_ == 0 else ("half_loss", profit_)

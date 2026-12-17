@@ -25,6 +25,7 @@ def red(monkeypatch):
     directorio = servicios.Directorio()
     directorio.guardar(servicios.Directorio.leer(EUREKA))
     monkeypatch.setattr(servicios, "directorio", directorio)
+    monkeypatch.setattr(servicios, "_caidos", {})
     monkeypatch.setattr(servicios, "cliente", httpx.Client(transport=httpx.MockTransport(responder)))
     return Red
 
@@ -74,3 +75,21 @@ def test_el_corte_sale_de_las_mismas_variables_que_el_nucleo(monkeypatch):
     monkeypatch.setenv("APUESTAS_PICK_MIN_PROB", "0.7")
     a = Ajustes()
     assert (a.prob_min, a.cuota_min, a.cuota_max, a.valor_min, a.confianza_min, a.lista_cuota_min) == (0.7, 1.5, 2.6, 0.03, 0.5, 1.2)
+
+
+def test_a_un_servicio_apagado_no_se_le_pregunta_en_cada_peticion(red, monkeypatch):
+    """Cada intento son 2 segundos de espera: sin esto, «Mis apuestas» iría lenta con ms-usuarios apagado."""
+    hora = [100.0]
+    monkeypatch.setattr(servicios, "reloj", lambda: hora[0])
+
+    def cae(_r):
+        raise httpx.ConnectTimeout("apagado")
+
+    red.contesta = staticmethod(cae)
+    for _ in range(3):
+        with pytest.raises(ErrorApi):
+            servicios.llamar("NUCLEO", "GET", "/interno/x")
+    assert len(red.pedidas) == 1  # una sola copia, un solo intento
+    red.contesta = staticmethod(lambda _r: httpx.Response(200, json={"ok": True}))
+    hora[0] += 11  # pronto se vuelve a probar, por si ya se encendió
+    assert servicios.llamar("NUCLEO", "GET", "/interno/x") == {"ok": True}

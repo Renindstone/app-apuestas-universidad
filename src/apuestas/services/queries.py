@@ -1,4 +1,4 @@
-"""Consultas de alto nivel compartidas por la API REST, el servidor MCP y el bot de Telegram.
+"""Consultas de alto nivel de la API y la línea de comandos.
 
 Todas devuelven diccionarios serializables (JSON) en español.
 """
@@ -7,10 +7,9 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from apuestas.betting.settlement import needs_line
 from apuestas.config import get_settings
 from apuestas.core import names
 from apuestas.core.competitions import FULL
@@ -18,7 +17,7 @@ from apuestas.db import models as m
 from apuestas.db.session import session_scope
 from apuestas.features import lineup as lu_feat
 from apuestas.models.fitting import load_bundle
-from apuestas.services import analysis, picks, radar, rivalries, tracker
+from apuestas.services import analysis, picks, radar, rivalries
 
 
 class NotFound(LookupError):
@@ -162,7 +161,7 @@ def evaluate_odds(ref: str | int, market: str, selection: str, odds: float, line
 
 
 def verdict_fields(ev: analysis.BetEval) -> dict:
-    """Números de una cuota evaluada + veredicto (lo comparten evaluar_cuota y las capturas)."""
+    """Números de una cuota evaluada + veredicto (lo comparten Evaluar cuota y las cuotas de la casa)."""
     st = get_settings()
     verdict = "APOSTAR" if picks.qualifies(ev) else ("valor pequeño o poca confianza" if ev.ev > 0 else "NO apostar")
     return {**ev.to_dict(), "verdict": verdict,
@@ -183,35 +182,6 @@ def price_comparison(day: str | None = None, min_edge: float | None = None) -> d
 
     return compare.day_edges(date.fromisoformat(day) if day else None,
                              compare.MIN_EDGE if min_edge is None else min_edge)
-
-
-def pick_of_day(day: str | None = None, refresh: bool = False) -> dict:
-    d = date.fromisoformat(day) if day else picks.today_local()
-    if refresh or d >= picks.today_local():
-        return picks.generate(d)
-    with session_scope() as s:
-        # Primero las que pasaron el corte (y no se retiraron), luego el resto por valor esperado
-        st = get_settings()
-        min_prob = () if d < picks.MIN_PROB_SINCE else (or_(m.Pick.model_prob >= st.pick_min_prob,
-                                                            m.Pick.was_pick_of_day.is_(True)),)
-        rows = sorted(s.scalars(select(m.Pick).where(m.Pick.pick_date == d, m.Pick.odds >= st.value_list_min_odds,
-                                                     *min_prob)),
-                      key=lambda p: (not (p.qualifies and p.status != "withdrawn"), -p.ev))
-        # La que cuenta para los aciertos (una por día), no la última que se enseñó
-        pod = next((p for p in rows if p.was_pick_of_day), None)
-        return {
-            "date": d.isoformat(),
-            "pick_of_day": None if pod is None else {
-                "pick_id": pod.id, "match_id": pod.match_id,
-                "match": f"{pod.match.home_team.name} vs {pod.match.away_team.name}", "market": pod.market,
-                "selection": pod.selection, "line": pod.line, "odds": pod.odds, "ev": pod.ev,
-                "result": pod.result, "clv": pod.clv},
-            "value_bets": [{"match": f"{p.match.home_team.name} vs {p.match.away_team.name}", "market": p.market,
-                            "selection": p.selection, "line": p.line, "odds": p.odds, "ev": round(p.ev, 3),
-                            "prob": round(p.model_prob, 3), "confidence": round(p.confidence, 2),
-                            "status": p.status, "result": p.result, "qualifies": p.qualifies,
-                            "is_pick_of_day": p.was_pick_of_day, "clv": p.clv} for p in rows],
-        }
 
 
 def absences(team: str) -> dict:
@@ -303,29 +273,6 @@ def player_projection(player: str, match_ref: str | int | None = None) -> dict:
         return out
 
 
-def register_bet(username: str, match_ref: str | int, market: str, selection: str, odds: float, stake: float,
-                 line: float | None = None, bookmaker: str = "betano", player: str | None = None,
-                 notes: str | None = None) -> dict:
-    bundle = load_bundle()
-    with session_scope() as s:
-        user = tracker.get_or_create_user(s, username)
-        match = find_match(s, match_ref)
-        player_id = find_player(s, player).id if player else None
-        prob = None
-        try:
-            _, ev = analysis.evaluate_user_odds(s, bundle, match, market, selection, line, odds, bookmaker, player_id)
-            prob = ev.prob
-        except ValueError:
-            ev = None
-        bet = tracker.register_bet(s, user, match, bookmaker, market, selection, line, odds, stake, player_id,
-                                   prob, notes=notes)
-        status = tracker.bankroll_status(s, user)
-        return {"bet_id": bet.id, "match": f"{match.home_team.name} vs {match.away_team.name}",
-                "market": market, "selection": selection, "line": line, "odds": odds, "stake": stake,
-                "model_prob": round(prob, 3) if prob else None, "ev": round(ev.ev, 3) if ev else None,
-                "bankroll": status}
-
-
 def match_lineups(match_ref: str | int) -> dict:
     """Alineaciones de un partido: probables hasta que se confirman, con formación,
     dorsales y posición en el campo, más suplentes (solo confirmadas) y bajas de cada equipo."""
@@ -369,7 +316,7 @@ def match_lineups(match_ref: str | int) -> dict:
 
 
 def match_book_odds(match_ref: str | int, bookmaker: str = "betano") -> dict:
-    """Las últimas cuotas guardadas de una casa para un partido, ya evaluadas por el modelo (sin captura)."""
+    """Las últimas cuotas guardadas de una casa para un partido, ya evaluadas por el modelo."""
     bundle = load_bundle()
     tz = get_settings().tz
     with session_scope() as s:
@@ -450,124 +397,6 @@ def evaluate_slip(blocks: list[dict], total_odds: float | None = None) -> dict:
     with session_scope() as s:
         out, _ = evaluate_blocks(s, bundle, _slip_blocks(blocks))
     return {**combo_summary(out, total_odds), "blocks": out}
-
-
-def register_combo(username: str, blocks: list[dict], total_odds: float, stake: float, bookmaker: str = "betano",
-                   notes: str | None = None) -> dict:
-    """Registra un cupón como una sola apuesta (market "combo") con sus selecciones; se liquida sola."""
-    from apuestas.services.combos import combo_summary, evaluate_blocks
-
-    if not total_odds or total_odds <= 1:
-        raise ValueError("Falta la cuota total del cupón (mayor que 1).")
-    if not stake or stake <= 0:
-        raise ValueError("El importe debe ser mayor que 0.")
-    slip = _slip_blocks(blocks)
-    if sum(len(b.selecciones) for b in slip) < 2:
-        raise ValueError("Un cupón necesita al menos 2 selecciones; para una sola, registra la apuesta normal.")
-    bundle = load_bundle()
-    with session_scope() as s:
-        out, _ = evaluate_blocks(s, bundle, slip)
-        unknown = [b["partido"] for b in out if b["match_id"] is None]
-        if unknown:
-            raise NotFound(f"No se encontró el partido: {', '.join(unknown)}")
-        missing_player = [lg["player"] for b in out for lg in b["legs"]
-                          if lg["market"].startswith("player_") and lg["player_id"] is None]
-        if missing_player:
-            raise NotFound(f"No se encontró el jugador: {', '.join(p or '¿?' for p in missing_player)}")
-        summary = combo_summary(out, total_odds)
-        user = tracker.get_or_create_user(s, username)
-        matches = {mt.id: mt for mt in s.scalars(select(m.Match).where(m.Match.id.in_([b["match_id"] for b in out])))}
-        last = max(matches.values(), key=lambda mt: mt.kickoff_utc)  # se liquida cuando termina el último
-        n_legs = sum(len(b["legs"]) for b in out)
-        bet = tracker.register_bet(s, user, last, bookmaker, "combo", f"{n_legs} selecciones", None, total_odds, stake,
-                                   model_prob=summary["prob"], notes=notes)
-        pos = 0
-        for b in out:
-            for lg in b["legs"]:
-                if needs_line(lg["market"]) and lg["line"] is None:
-                    raise ValueError(f"Falta la línea de «{lg['market']}» en el cupón: sin ella no se puede liquidar.")
-                bet.legs.append(m.UserBetLeg(position=pos, match_id=b["match_id"], market=lg["market"],
-                                             selection=lg["selection"], line=lg["line"], player_id=lg["player_id"],
-                                             odds=lg["odds"], block_odds=b["odds"] if len(b["legs"]) > 1 else None,
-                                             model_prob=lg["prob"]))
-                pos += 1
-        s.flush()
-        return {"bet_id": bet.id, "match": f"Combinada de {n_legs} selecciones", "market": "combo",
-                "selection": bet.selection, "line": None, "odds": total_odds, "stake": stake,
-                "model_prob": summary["prob"], "ev": summary["ev"], "bankroll": tracker.bankroll_status(s, user)}
-
-
-def _bet_dict(b: m.UserBet) -> dict:
-    out = {"bet_id": b.id, "match": f"{b.match.home_team.name} vs {b.match.away_team.name}",
-           "market": b.market, "selection": b.selection, "line": b.line, "odds": b.odds, "stake": b.stake,
-           "bookmaker": b.bookmaker, "result": b.result, "profit": b.profit, "clv": b.clv}
-    if b.market == "combo":
-        out["match"] = f"Combinada de {len(b.legs)} selecciones"
-        out["legs"] = [{"match": f"{lg.match.home_team.name} vs {lg.match.away_team.name}", "match_id": lg.match_id,
-                        "market": lg.market, "selection": lg.selection, "line": lg.line, "odds": lg.odds,
-                        "block_odds": lg.block_odds, "player": lg.player.name if lg.player else None,
-                        "result": lg.result} for lg in b.legs]
-    return out
-
-
-def my_bets(username: str, pending_only: bool = False, limit: int = 30) -> list[dict]:
-    with session_scope() as s:
-        user = tracker.get_or_create_user(s, username)
-        q = select(m.UserBet).where(m.UserBet.user_id == user.id)
-        if pending_only:
-            q = q.where(m.UserBet.result.is_(None))
-        rows = s.scalars(q.order_by(m.UserBet.placed_at.desc()).limit(limit)).all()
-        return [_bet_dict(b) for b in rows]
-
-
-def performance(username: str, days: int | None = None) -> dict:
-    with session_scope() as s:
-        return tracker.performance(s, tracker.get_or_create_user(s, username), days)
-
-
-CURRENCIES = ("PEN", "USD", "EUR")
-
-
-class AiDisabled(RuntimeError):
-    """El usuario apagó la IA (al final de Datos)."""
-
-
-AI_OFF = "La IA está apagada para tu usuario: puedes encenderla al final de Datos."
-
-
-def me(username: str) -> dict:
-    with session_scope() as s:
-        return {"username": username, "ai_enabled": tracker.ai_enabled(s, username),
-                "can_investigate": tracker.can_investigate(s, username)}
-
-
-def set_me(username: str, ai_enabled: bool) -> dict:
-    with session_scope() as s:
-        tracker.set_ai_enabled(s, username, ai_enabled)
-    return me(username)
-
-
-def ai_enabled(username: str) -> bool:
-    with session_scope() as s:
-        return tracker.ai_enabled(s, username)
-
-
-def require_ai(username: str) -> None:
-    if not ai_enabled(username):
-        raise AiDisabled(AI_OFF)
-
-
-def set_bankroll(username: str, bankroll: float, currency: str = "PEN") -> dict:
-    """Fija la banca inicial: base del stake sugerido y de los límites de pérdida."""
-    currency = currency.upper()
-    if not bankroll > 0:
-        raise ValueError("La banca debe ser mayor que 0.")
-    if currency not in CURRENCIES:
-        raise ValueError(f"Moneda no admitida: {currency}. Usa {', '.join(CURRENCIES)}.")
-    with session_scope() as s:
-        user = tracker.get_or_create_user(s, username)
-        user.bankroll, user.currency = bankroll, currency
-        return tracker.bankroll_status(s, user)
 
 
 def failure_reason(error: str | None) -> str | None:

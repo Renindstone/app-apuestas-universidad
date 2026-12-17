@@ -247,11 +247,11 @@ Se quedan en el núcleo `odds/evaluate`, `combos/evaluate`, `compare` y `week`.
 - Se van las tareas `daily_pick`, `closing_odds`, `ai_notes` y `verdict`, y la parte de apuestas de `results`, `lineups`, `post_match` y de «Sincronizar». Las alineaciones y los resultados se siguen descargando.
 - La migración borra `pick`, `user_bet`, `user_bet_leg`, `odds_capture`, `pick_review`, `review_vote`, `ai_note` y `app_user` de `nucleo_db`.
 
-- [ ] **Antes de borrar:** `pg_dump` de `nucleo_db` a `var/backups/`.
-- [ ] **Prueba que falla:** `test_el_nucleo_no_tiene_tablas_ni_rutas_de_apuestas` (mira `Base.metadata.tables` y `app.routes`).
-- [ ] **Borrar**, junto con las pruebas de lo borrado. Las de combinadas, jugadores, radar y fallo se conservan apuntando al código que queda.
-- [ ] **Comprobar:** pruebas del núcleo, `ruff`, lint y compilación del panel; `infra/cargar-nucleo.sh` en un proyecto de Docker aparte, porque la copia trae las tablas viejas y la migración tiene que quitarlas.
-- [ ] **Commit:** «El núcleo deja de saber de apuestas».
+- [x] **Antes de borrar:** `pg_dump` de `nucleo_db` a `var/backups/`.
+- [x] **Prueba que falla:** `test_el_nucleo_no_tiene_tablas_ni_rutas_de_apuestas` (mira `Base.metadata.tables` y `app.routes`).
+- [x] **Borrar**, junto con las pruebas de lo borrado. Las de combinadas, jugadores, radar y fallo se conservan apuntando al código que queda.
+- [x] **Comprobar:** pruebas del núcleo, `ruff`, lint y compilación del panel; `infra/cargar-nucleo.sh` en un proyecto de Docker aparte, porque la copia trae las tablas viejas y la migración tiene que quitarlas.
+- [x] **Commit:** «El núcleo deja de saber de apuestas».
 
 ### Tarea 9: prueba completa y documentación
 

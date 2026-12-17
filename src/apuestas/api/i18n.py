@@ -1,8 +1,7 @@
 """Respuestas de la API en inglés para el panel, que lo pide con la cabecera `Accept-Language: en`.
 
-Los servicios, la BD, el bot de Telegram y el servidor MCP siguen en español: aquí solo se traduce lo que sale por la
-API, texto a texto, con un catálogo de frases fijas y de plantillas. Lo que no está en el catálogo sale como está: los
-resúmenes y explicaciones que escribió Claude, el texto leído de una captura y los nombres. Los valores que el panel usa
+El código y la BD siguen en español: aquí solo se traduce lo que sale por la API, texto a texto, con un catálogo de frases
+fijas y de plantillas. Lo que no está en el catálogo sale como está, por ejemplo los nombres. Los valores que el panel usa
 como clave («APOSTAR», «con valor», «racha», los niveles de dificultad, «goles»…) tampoco se tocan: los traduce el panel.
 """
 
@@ -13,7 +12,7 @@ from collections.abc import Callable
 from functools import lru_cache
 
 from apuestas.core import names
-from apuestas.services import analysis, compare, picks, queries, radar, sync, weekly
+from apuestas.services import analysis, compare, radar, sync, weekly
 
 
 def wants_english(accept_language: str | None) -> bool:
@@ -40,7 +39,7 @@ WEEKLY_EN = {"result": "Result", "goals": "Goals", "corners": "Corners", "shots"
 
 # Pasos de la sincronización manual (sync.py), en el orden de allí
 SYNC_EN = ["Fixtures and results", "football-data results and closing odds", "Duplicate teams",
-           "Details of the matches played", "Settling bets", "Line-ups, absences and referees of upcoming matches",
+           "Details of the matches played", "Line-ups, absences and referees of upcoming matches",
            "bet365 odds from football-data", "Retraining the model"]
 
 DAYS = {"lun": "Mon", "mar": "Tue", "mié": "Wed", "jue": "Thu", "vie": "Fri", "sáb": "Sat", "dom": "Sun"}
@@ -54,16 +53,6 @@ EXACT: dict[str, str] = {
     compare.NOTE: "Since 19-10-2026, in corners and cards Betano often paid more than Pinnacle and Pinnacle did not "
                   "move towards Betano afterwards; in goals almost never. It is still only a few weeks: it is a price "
                   "edge, not a sure bet.",
-    queries.AI_OFF: "AI is turned off for your user: you can turn it on at the end of Data.",
-    # Apuesta del día (picks.py)
-    picks.NO_PICK_NOTE: "No bet of the day today: no bet beats the probability, value and confidence thresholds. Not betting is "
-                        "also a profitable decision.",
-    picks.NO_ODDS_NOTE: "No bet of the day today: there are no current bet365 or Betano odds for these matches yet. They are "
-                        "downloaded at 08:30, or on start-up if the computer was off; recalculate in a few minutes.",
-    "La apuesta del día anterior se retiró: perdió valor con la nueva información":
-        "The earlier bet of the day was withdrawn: it lost value with the new information",
-    "Sin cuota de referencia: ni Pinnacle ni el cierre de bet365 tenían esta línea antes del partido":
-        "No reference odds: neither Pinnacle nor the bet365 closing line had this line before kick-off",
     # Partido (analysis.py, features/lineup.py, queries.py)
     "Sin historial suficiente": "Not enough history",
     "equipo con pocas cuotas de referencia": "team with few reference odds",
@@ -103,31 +92,13 @@ EXACT: dict[str, str] = {
     "Derbi de Amberes": "Antwerp derby", "Derbi intercontinental": "Intercontinental derby",
     "Derbi de Estambul": "Istanbul derby",
     # Errores
-    "Clave inválida": "Invalid key",
-    "Falta el usuario.": "Missing user.",
     "Modelos no entrenados todavía (apuestas train)": "Models not trained yet (apuestas train)",
     "Sin escudo": "No crest",
-    "La imagen ya no está en el disco": "The image is no longer on disk",
-    "Tus capturas las procesa tu propio agente por MCP (capturas_pendientes)":
-        "Your own agent processes your screenshots over MCP (capturas_pendientes)",
-    "No hay un motor alternativo configurado": "No alternative engine is configured",
-    "La cuota tiene que ser mayor que 1.": "The odds have to be greater than 1.",
-    "El importe tiene que ser mayor que 0.": "The stake has to be greater than 0.",
-    "El importe debe ser mayor que 0.": "The stake must be greater than 0.",
-    "La banca debe ser mayor que 0.": "The bankroll must be greater than 0.",
     "El cupón está vacío.": "The slip is empty.",
-    "Falta la cuota total del cupón (mayor que 1).": "The slip's total odds are missing (greater than 1).",
-    "Un cupón necesita al menos 2 selecciones; para una sola, registra la apuesta normal.":
-        "A slip needs at least 2 selections; for a single one, record a normal bet.",
     "El hándicap necesita línea": "The handicap needs a line",
     "El hándicap europeo necesita línea": "The 3-way handicap needs a line",
     "Over/under necesita línea": "Over/under needs a line",
     "Jugador sin proyección para este partido": "Player without a projection for this match",
-    "La imagen está vacía": "The image is empty",
-    "Formato no admitido: sube una imagen PNG, JPG o WEBP": "Format not supported: upload a PNG, JPG or WEBP image",
-    "La captura se está procesando; espera a que termine": "The screenshot is being processed; wait for it to finish",
-    "Solo el dueño, con la IA encendida, puede pedir explicaciones a Claude":
-        "Only the owner, with AI turned on, can ask Claude for explanations",
 }
 
 
@@ -174,14 +145,7 @@ PATTERNS: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
      "it was not confirmed; shots and goals, no change"),
     (r"Hace caer al rival en fuera de juego (?P<k>[\d.]+) veces la media \(defensa adelantada\)",
      "Catches opponents offside {k} times the average (high defensive line)"),
-    (r"Para los aciertos cuenta «(?P<bet_t>.+?)» en (?P<match>.+): la de más valor por confianza de las que hoy fueron "
-     r"apuesta del día\.",
-     "The record counts “{bet_t}” in {match}: the highest value-times-confidence of today's bets of the day."),
-    # Banca (tracker.py)
-    (r"Llegaste al límite de pérdida diario \((?P<x>[^)]+)\)\. Para por hoy\.",
-     "You hit the daily loss limit ({x}). Stop for today."),
-    (r"Llegaste al límite de pérdida semanal \((?P<x>[^)]+)\)\.", "You hit the weekly loss limit ({x})."),
-    # Combinadas (queries.py, captures.py)
+    # Combinadas (queries.py, combos.py)
     (r"Combinada de (?P<n>\d+) selecciones", "{n}-selection accumulator"),
     (r"(?P<n>\d+) selecciones", "{n} selections"),
     (r"aproximado: (?P<legs_list>.+) se combina como si no dependiera del resultado",
@@ -202,25 +166,16 @@ PATTERNS: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"No encuentro al jugador '(?P<x>.*)'", "Can't find the player '{x}'"),
     (r"No encuentro al árbitro '(?P<x>.*)'", "Can't find the referee '{x}'"),
     (r"No existe el partido (?P<x>.+)", "Match {x} does not exist"),
-    (r"No existe la captura (?P<x>.+)", "Screenshot {x} does not exist"),
     (r"No hay partido próximo para '(?P<x>.*)' en los próximos (?P<n>\d+) días",
      "No upcoming match for '{x}' in the next {n} days"),
     (r"Sin escudo para el equipo (?P<x>.+)", "No crest for team {x}"),
-    (r"La apuesta (?P<x>\d+) no es una apuesta del día perdida", "Bet {x} is not a lost bet of the day"),
     (r"Como máximo (?P<n>\d+) selecciones por cupón\.", "At most {n} selections per slip."),
     (r"No se encontró el partido: (?P<x>.+)", "Match not found: {x}"),
     (r"No se encontró el jugador: (?P<x>.+)", "Player not found: {x}"),
-    (r"Falta la línea de «(?P<x>.+)» en el cupón: sin ella no se puede liquidar\.",
-     "The line of “{x}” is missing in the slip: without it the bet cannot be settled."),
-    (r"Falta la línea de la apuesta \((?P<x>.+)\): sin ella no se puede liquidar\.",
-     "The bet's line is missing ({x}): without it the bet cannot be settled."),
-    (r"Moneda no admitida: (?P<x>.+)\. Usa (?P<y>.+)\.", "Currency not supported: {x}. Use {y}."),
     (r"Estadística sin modelo: (?P<x>.+)", "Stat without a model: {x}"),
     (r"Mercado no soportado: (?P<x>.+)", "Market not supported: {x}"),
     (r"Mercado de jugador no soportado: (?P<x>.+)", "Player market not supported: {x}"),
     (r"Selección no válida: (?P<x>.+)", "Invalid selection: {x}"),
-    (r"La imagen pesa más de (?P<n>[\d.]+) MB", "The image is larger than {n} MB"),
-    (r"(?P<x>.+) no está en el radar de ahora", "{x} is not on the radar right now"),
 ]
 _COMPILED = [(re.compile(p), r) for p, r in PATTERNS]
 

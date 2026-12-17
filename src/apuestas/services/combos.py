@@ -20,7 +20,7 @@ _SELECTION_SYNONYMS = {
 class ComboLeg(BaseModel):
     """Una selección dentro de una combinada o Bet Builder (sin cuota propia)."""
 
-    mercado: str = Field(description="Código del mercado como en evaluar_captura, u 'otro' si no encaja en ninguno")
+    mercado: str = Field(description="Código del mercado, u 'otro' si no encaja en ninguno")
     seleccion: str = Field(default="", description="home/draw/away, over/under, yes/no o 1x/x2/12")
     linea: float | None = Field(default=None, description="Línea si la hay")
     jugador: str | None = Field(default=None, description="Jugador, solo en mercados de jugador")
@@ -128,7 +128,7 @@ def combo_summary(blocks: list[dict], total_odds: float | None) -> dict:
 
 
 def evaluate_blocks(s: Session, bundle, blocks_in: list[ComboBlock]) -> tuple[list[dict], list[m.Match]]:
-    """Probabilidad de cada bloque (las selecciones de un partido) según el modelo. La usan las capturas y el cupón.
+    """Probabilidad de cada bloque (las selecciones de un partido) según el modelo.
 
     La cuota de un bloque es la del Bet Builder si se conoce; si no, la de su única selección o el producto de las
     cuotas de sus selecciones (lo que pagaría como combinada simple).

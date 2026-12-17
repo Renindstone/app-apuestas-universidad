@@ -46,7 +46,7 @@ app.add_middleware(CORSMiddleware, allow_origins=[ajustes.panel_url], allow_meth
 async def enviar(servicio: str, metodo: str, ruta: str, **datos) -> httpx.Response:
     """Manda la petición a una copia del servicio. Si no conecta, un GET prueba con otra; lo demás no se repite, para no
     registrar algo dos veces."""
-    for _ in range(2 if metodo == "GET" else 1):
+    for _ in range(min(2, registro.conocidas(servicio)) if metodo == "GET" else 1):
         base = registro.direccion(servicio)
         if base is None:
             break

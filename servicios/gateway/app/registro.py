@@ -32,6 +32,9 @@ class Registro:
         self._turno[servicio] += 1
         return copias[self._turno[servicio] % len(copias)]
 
+    def conocidas(self, servicio: str) -> int:
+        return len(self._ultimas.get(servicio, []))
+
     def copias(self) -> dict[str, int]:
         return {s: len(self._vivas.get(s, [])) for s in sorted({fila[2] for fila in TABLA})}
 

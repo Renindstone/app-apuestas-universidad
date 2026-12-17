@@ -123,12 +123,6 @@ def test_dia_solo_partidos_sin_empezar(s, monkeypatch):
     assert "no una apuesta segura" in out["note"]
 
 
-def test_el_mcp_tiene_comparar_casas():
-    from apuestas.mcp_server.server import build
-
-    assert "comparar_casas" in {t.name for t in build()._tool_manager.list_tools()}
-
-
 def test_el_analisis_tampoco_usa_cuotas_que_ya_no_se_ofrecen(s):
     # «Con valor» y la apuesta del día leen las cuotas con `_latest_odds`
     from apuestas.services import analysis
