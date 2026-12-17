@@ -8,10 +8,10 @@ from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from sqlalchemy.orm import Session
 
-from app import errores, eureka, servicios
+from app import errores, eureka, servicios, sincronizacion, tareas
 from app.config import ajustes
 from app.modelos import Base, Sesion, motor
 
@@ -23,8 +23,11 @@ PUERTO = 8082
 async def arranque(_: FastAPI):
     Base.metadata.create_all(motor)  # shortcut: solo crea lo que falta; con cambios de columnas hará falta Alembic
     seguir = asyncio.create_task(servicios.seguir(ajustes.eureka_url)) if ajustes.eureka_url else None
+    horario = tareas.programar()
+    horario.start()
     async with eureka.registrado(ajustes.eureka_url, "MS-CARGA-DATOS", PUERTO):
         yield
+    horario.shutdown(wait=False)
     if seguir:
         seguir.cancel()
         with contextlib.suppress(asyncio.CancelledError):
@@ -76,3 +79,23 @@ Idioma = Annotated[str, Depends(idioma_panel)]
 @app.get("/health")
 def health() -> dict:
     return {"ok": True}
+
+
+@app.get("/estado")
+def estado(_: Admin, s: Bd) -> dict:
+    return sincronizacion.estado(s)
+
+
+@app.get("/ejecuciones")
+def ejecuciones(_: Admin, s: Bd, pagina: Annotated[int, Query(ge=1, le=100_000)] = 1) -> dict:
+    return sincronizacion.ejecuciones(s, pagina)
+
+
+@app.post("/sincronizaciones", status_code=202)
+def sincronizar(_: Admin, s: Bd, idioma: Idioma) -> dict:
+    return sincronizacion.empezar(s, idioma)
+
+
+@app.get("/sincronizaciones/actual")
+def sincronizacion_actual(_: Admin, s: Bd, idioma: Idioma) -> dict:
+    return sincronizacion.actual(s, idioma)

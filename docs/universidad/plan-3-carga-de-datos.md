@@ -225,10 +225,10 @@ def test_sin_clave_de_bsd_solo_se_baja_football_data(): ...
 | Después del partido | A y 15, y a y 45 | Lo terminado en las últimas 12 horas |
 | Cuotas | Cada 3 horas | Archivo de próximos partidos |
 
-- [ ] **Pruebas que fallan:** se traen las de `tests/test_sync.py` y `test_scheduler.py`. Nuevas: `test_dos_personas_pulsan_sincronizar_a_la_vez` (un 202 y un 409), `test_si_se_reinicia_a_mitad_se_ve_interrumpida_y_se_puede_repetir`, `test_si_el_nucleo_cae_la_sincronizacion_lo_dice_y_los_lotes_quedan`, `test_un_apostador_no_entra_ni_llamando_al_servicio`, `test_sin_internet_la_tarea_no_se_da_por_hecha`, `test_lo_que_no_corrio_con_la_pc_apagada_se_recupera_al_arrancar`, `test_los_pasos_salen_en_el_idioma_del_panel`.
-- [ ] **Implementar.** Una sola descarga a la vez, manual o programada, con un candado de PostgreSQL. Si el candado está libre y la última sincronización no tiene `fin`, es que se interrumpió. Las reglas de las alineaciones (`lineup_due`) y de la recuperación (`missed_jobs`) se copian tal como están.
-- [ ] **`README.md`** con el contrato, los lotes, las tablas, el cupo y cómo probarlo.
-- [ ] **Commit:** «Sincronizar y horario en el microservicio de carga».
+- [x] **Pruebas que fallan:** se traen las de `tests/test_sync.py` y `test_scheduler.py`. Nuevas: `test_dos_personas_pulsan_sincronizar_a_la_vez` (un 202 y un 409), `test_si_se_reinicia_a_mitad_se_ve_interrumpida_y_se_puede_repetir`, `test_si_el_nucleo_cae_la_sincronizacion_lo_dice_y_los_lotes_quedan`, `test_un_apostador_no_entra_ni_llamando_al_servicio`, `test_sin_internet_la_tarea_no_se_da_por_hecha`, `test_lo_que_no_corrio_con_la_pc_apagada_se_recupera_al_arrancar`, `test_los_pasos_salen_en_el_idioma_del_panel`.
+- [x] **Implementar.** Una sola descarga a la vez, manual o programada, con un candado de PostgreSQL. Si el candado está libre y la última sincronización no tiene `fin`, es que se interrumpió. Las reglas de las alineaciones (`lineup_due`) y de la recuperación (`missed_jobs`) se copian tal como están.
+- [x] **`README.md`** con el contrato, los lotes, las tablas, el cupo y cómo probarlo.
+- [x] **Commit:** «Sincronizar y horario en el microservicio de carga».
 
 ### Tarea 6: gateway y panel
 
