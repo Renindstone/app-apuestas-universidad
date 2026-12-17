@@ -100,7 +100,7 @@ def test_maximo_8_por_lista(s):
 def test_api_expone_el_radar():
     from apuestas.api.app import app
 
-    assert "/radar" in {r.path for r in app.routes}
+    assert "/radar" in set(app.openapi()["paths"])
 
 
 # --------------------------------------------------------------------------- avisos

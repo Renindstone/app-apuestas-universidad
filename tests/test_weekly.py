@@ -172,7 +172,7 @@ def test_mcp_and_api_expose_the_week():
     from apuestas.mcp_server.server import build
 
     assert "resumen_semana" in {t.name for t in build()._tool_manager.list_tools()}
-    assert "/week" in {r.path for r in app.routes}
+    assert "/week" in set(app.openapi()["paths"])
 
 
 # --------------------------------------------------------------------------- rango de fechas y vista Mes

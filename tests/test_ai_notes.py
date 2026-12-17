@@ -172,7 +172,7 @@ def test_tarea_del_worker(monkeypatch):
 def test_api_expone_investigar():
     from apuestas.api.app import app
 
-    assert "/radar/investigate" in {r.path for r in app.routes}
+    assert "/radar/investigate" in set(app.openapi()["paths"])
 
 
 # --------------------------------------------------------------------------- arreglos de la revisión final

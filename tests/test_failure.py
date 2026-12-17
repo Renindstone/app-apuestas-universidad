@@ -95,4 +95,4 @@ def test_historial_y_dia_pasado_llevan_pick_id(s, monkeypatch):
 def test_api_expone_por_que_fallo():
     from apuestas.api.app import app
 
-    assert "/picks/{pick_id}/failure" in {r.path for r in app.routes}
+    assert "/picks/{pick_id}/failure" in set(app.openapi()["paths"])
