@@ -242,10 +242,10 @@ def test_sin_clave_de_bsd_solo_se_baja_football_data(): ...
 
 `GET /api/futbol/status` se queda en el núcleo con las cifras de la base y la fecha del modelo, para el ADMIN.
 
-- [ ] **Pruebas que fallan** en el gateway: las cuatro rutas llegan a `MS-CARGA-DATOS` con una cuenta ADMIN, dan 403 a un apostador y 401 sin sesión; `/api/futbol/sync` da 404.
-- [ ] **Panel:** «Datos» pide cada parte a su servicio, y si uno está apagado se ve el resto. Añade los lotes en espera, las peticiones a BSD de hoy y «Últimas descargas», con páginas. En el celular, cada descarga es una ficha.
-- [ ] **Comprobar** en el navegador, en claro y oscuro: sincronizar de verdad; apagar el núcleo a mitad, ver los lotes en espera, encenderlo y ver cómo llegan.
-- [ ] **Commit:** «Datos usa el microservicio de carga».
+- [x] **Pruebas que fallan** en el gateway: las cuatro rutas llegan a `MS-CARGA-DATOS` con una cuenta ADMIN, dan 403 a un apostador y 401 sin sesión; `/api/futbol/sync` da 404.
+- [x] **Panel:** «Datos» pide cada parte a su servicio, y si uno está apagado se ve el resto. Añade los lotes en espera, las peticiones a BSD de hoy y «Últimas descargas», con páginas. En el celular, cada descarga es una ficha.
+- [x] **Comprobar** en el navegador, en claro y oscuro: sincronizar de verdad; apagar el núcleo a mitad, ver los lotes en espera, encenderlo y ver cómo llegan.
+- [x] **Commit:** «Datos usa el microservicio de carga».
 
 ### Tarea 7: el núcleo deja de descargar
 

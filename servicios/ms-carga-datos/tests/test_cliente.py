@@ -1,5 +1,6 @@
 """Descargas educadas: ritmo, caché, reintentos y saber parar."""
 
+import gzip
 import socket
 
 import httpx
@@ -122,3 +123,12 @@ def test_la_clave_de_bsd_nunca_sale_en_un_error(red, respuesta, caplog):
     with pytest.raises((RuntimeError, LookupError)) as e:
         cliente.json(OTRO, headers={"Authorization": "Token clave-secreta"}, caduca=0)
     assert "clave-secreta" not in str(e.value) + caplog.text
+
+
+@pytest.mark.parametrize("estropeado", [b"", gzip.compress(b"ok" * 500)[:20], bytes(40)])
+def test_un_archivo_estropeado_por_un_apagon_se_vuelve_a_pedir(red, estropeado):
+    red.contesta = staticmethod(lambda r: httpx.Response(200, content=b"ok"))
+    cliente.descargar(FD, caduca=None)
+    cliente._archivo(FD, None).write_bytes(estropeado)
+    assert cliente.descargar(FD, caduca=None) == b"ok" and len(red.pedidas) == 2
+    assert cliente.descargar(FD, caduca=None) == b"ok" and len(red.pedidas) == 2  # y esta ya vale

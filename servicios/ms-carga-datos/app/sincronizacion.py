@@ -16,6 +16,7 @@ from app.modelos import Ejecucion, Lote, Sesion, Sincronizacion
 
 log = logging.getLogger("uvicorn.error")
 ESPERA = timedelta(minutes=10)  # entre una sincronización manual y otra, para no cargar a las fuentes
+ESPERA_ENTREGA_S = 300  # la entrega de cada minuto puede tener el turno: acabará también con lo nuestro
 POR_PAGINA = 20
 RECIENTES = 40  # partidos jugados sin detalle que se bajan de una vez. El historial entero viene de una copia
 
@@ -28,8 +29,8 @@ PASOS = {
     "entrenar": {"es": "Reentrenando el modelo", "en": "Retraining the model"},
 }
 FALLOS = {  # en la base se guarda la clave y, detrás de «:», el dato
-    "nucleo": {"es": "El núcleo no responde. Hay {x} lotes en espera: se entregan solos cuando vuelva.",
-               "en": "The core is not responding. {x} batches are waiting: they are delivered on their own when it is back."},
+    "nucleo": {"es": "El núcleo no respondió y quedó a medias. Lo descargado se entrega solo cuando vuelva. Repítela para terminar.",
+               "en": "The core did not respond and it stopped halfway. What was downloaded is delivered on its own when it is back. Run it again to finish."},
     "interrumpida": {"es": "Se interrumpió al reiniciarse el servicio. Puedes repetirla.", "en": "It was interrupted when the service restarted. You can run it again."},
     "paso": {"es": "Falló en «{x}». El motivo está en el registro del servicio.", "en": "It failed at “{x}”. The reason is in the service log."},
 }
@@ -52,8 +53,8 @@ def pendientes(dias: int) -> dict:
 
 
 def entregar() -> None:
-    if n := entrega.entregar()["pendientes"]:
-        raise NucleoApagado(str(n))
+    if entrega.entregar(ESPERA_ENTREGA_S)["pendientes"]:
+        raise NucleoApagado
 
 
 def entrenar() -> None:
@@ -61,7 +62,7 @@ def entrenar() -> None:
         servicios.llamar(servicios.NUCLEO, "POST", "/interno/carga/entrenamiento")
     except ErrorApi as e:
         if e.codigo == "SERVICIO_NO_DISPONIBLE":
-            raise NucleoApagado("0") from e
+            raise NucleoApagado from e
         raise
 
 
@@ -118,8 +119,8 @@ def correr(origen: str, pasos: Plan, aviso: queue.Queue | None = None) -> str | 
             _apuntar(esta.id, paso=clave, hechos=i)
             try:
                 hacer()
-            except NucleoApagado as e:
-                fallo = f"nucleo:{e}"
+            except NucleoApagado:
+                fallo = "nucleo"
             except Exception:  # noqa: BLE001 - se enseña en el panel en vez de dejarla a medias
                 log.exception("Sincronización: falló en «%s»", clave)
                 fallo = f"paso:{clave}"

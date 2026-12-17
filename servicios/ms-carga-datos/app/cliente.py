@@ -13,6 +13,7 @@ import logging
 import socket
 import threading
 import time
+import zlib
 from collections.abc import Callable
 from contextvars import ContextVar
 from pathlib import Path
@@ -63,7 +64,10 @@ def _archivo(url: str, params: dict | None) -> Path:
 def _de_cache(archivo: Path, caduca: float | None) -> bytes | None:
     if caduca == 0 or not archivo.exists() or (caduca is not None and time.time() - archivo.stat().st_mtime > caduca):
         return None
-    return gzip.decompress(archivo.read_bytes())
+    try:
+        return gzip.decompress(archivo.read_bytes()) or None
+    except (OSError, EOFError, zlib.error):  # un apagón puede dejarlo vacío o a medias: se vuelve a pedir
+        return None
 
 
 def _a_cache(archivo: Path, contenido: bytes) -> None:

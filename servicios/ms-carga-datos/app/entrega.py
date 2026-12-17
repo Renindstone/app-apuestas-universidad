@@ -19,9 +19,10 @@ GUARDAR = timedelta(days=7)
 GUARDAR_EJECUCIONES = timedelta(days=90)
 
 
-def entregar() -> dict:
+def entregar(espera_s: float = 0) -> dict:
+    """`espera_s`: cuánto se espera si otro está entregando. Sin esperar, lo pendiente puede ser suyo y no un fallo."""
     hecho = {"entregados": 0, "rechazados": 0}
-    with candados.candado(candados.ENTREGA) as mio:
+    with candados.candado(candados.ENTREGA, espera_s) as mio:
         if mio:
             while _siguiente(hecho):
                 pass

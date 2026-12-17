@@ -73,7 +73,7 @@ def test_sin_token_no_llega_nada_al_servicio(api, servicios):
 
 
 def test_un_apostador_no_entra_en_rutas_de_admin(api, servicios):
-    for r in (api.get("/api/usuarios", headers=ANA), api.post("/api/futbol/sync", headers=ANA)):
+    for r in (api.get("/api/usuarios", headers=ANA), api.post("/api/carga/sincronizaciones", headers=ANA), api.get("/api/carga/estado", headers=ANA)):
         assert error(r) == (403, "SIN_PERMISO")
     assert servicios.pedidas == []
 
@@ -180,7 +180,7 @@ def test_una_ruta_con_espacios_llega_entera(api, servicios):
 
 
 def test_estado_no_pide_token(api):
-    assert api.get("/api/estado").json() == [{"servicio": "MS-APUESTAS", "copias": 0}, {"servicio": "MS-USUARIOS", "copias": 1}, {"servicio": "NUCLEO", "copias": 2}]
+    assert api.get("/api/estado").json() == [{"servicio": "MS-APUESTAS", "copias": 0}, {"servicio": "MS-CARGA-DATOS", "copias": 0}, {"servicio": "MS-USUARIOS", "copias": 1}, {"servicio": "NUCLEO", "copias": 2}]
 
 
 def test_cors_solo_acepta_el_panel(api):

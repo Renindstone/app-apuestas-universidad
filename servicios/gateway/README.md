@@ -22,7 +22,8 @@ Si un servicio no conecta, un GET prueba con otra copia. Lo demás no se repite,
 | `GET /api/apuestas/del-dia`, `historial`, `contador`, `corte`, `rendimiento` y `recomendaciones/{id}/fallo` | MS-APUESTAS | Con sesión |
 | `GET, POST /api/apuestas/mias`, `POST /api/apuestas/mias/combinadas` | MS-APUESTAS | Con sesión |
 | `GET /api/futbol/teams/{id}/logo` | NUCLEO | Público |
-| `POST /api/futbol/absences`, `/api/futbol/sync`, `GET /api/futbol/status` | NUCLEO | ADMIN |
+| `GET /api/carga/estado`, `ejecuciones` y `sincronizaciones/actual`, `POST /api/carga/sincronizaciones` | MS-CARGA-DATOS | ADMIN |
+| `POST /api/futbol/absences`, `GET /api/futbol/status` | NUCLEO | ADMIN |
 | Partidos, análisis, evaluar cuota y sorpresas en `/api/futbol/...` | NUCLEO | Con sesión |
 | `GET /api/estado` | El gateway | Público: copias encendidas de cada servicio |
 

@@ -60,7 +60,7 @@ def _diaria(nombre: str, dias: int, *, resultados: bool, cuotas: bool) -> bool:
         volver_a_probar()
         return False
     fallo = sincronizacion.correr("diaria", sincronizacion.plan(dias, resultados=resultados, cuotas=cuotas))
-    if fallo == "ocupado" or (fallo or "").startswith("nucleo"):
+    if fallo == "ocupado" or fallo == "nucleo":
         log.warning("Tarea %s: %s; se vuelve a probar en 15 minutos", nombre, "hay otra descarga en marcha" if fallo == "ocupado" else "el núcleo no responde")
         volver_a_probar()
         return False

@@ -92,7 +92,9 @@ def test_si_el_nucleo_cae_lo_dice_y_los_lotes_quedan(api, pasos, nucleo, monkeyp
     monkeypatch.setattr(descargas, "resultados", baja_y_se_cae)
     api.post("/sincronizaciones", headers=ADMIN)
     final = esperar(api)
-    assert "núcleo" in final["error"] and "1 " in final["error"] and final["done_steps"] < final["total_steps"]
+    # Sin cifras: la nota sigue a la vista cuando los lotes ya han llegado
+    assert "núcleo" in final["error"] and "Repítela" in final["error"] and not any(c.isdigit() for c in final["error"])
+    assert final["done_steps"] < final["total_steps"]
     assert "core" in api.get("/sincronizaciones/actual", headers=ADMIN | {"Accept-Language": "en"}).json()["error"]
     nucleo.caido = False
     assert entrega.entregar()["entregados"] == 1
@@ -205,3 +207,29 @@ def test_terminar_mientras_se_mira_no_parece_una_interrupcion(api, reloj, nucleo
     monkeypatch.setattr(candados, "tomado", acaba_justo_ahora)
     estado = api.get("/sincronizaciones/actual", headers=ADMIN).json()
     assert (estado["running"], estado["error"]) == (False, None) and estado["finished_at"]
+
+
+def test_si_otro_esta_entregando_se_le_espera_y_no_se_culpa_al_nucleo(api, pasos, monkeypatch):
+    """La entrega de cada minuto puede tener el turno justo cuando la sincronización termina un paso."""
+    entregando, hilos = threading.Event(), []
+
+    def otro():
+        with candados.candado(candados.ENTREGA):
+            entregando.set()
+            threading.Event().wait(0.4)  # en las pruebas, time.sleep no espera
+
+    def baja(*_):
+        with Sesion.begin() as s:
+            e = Ejecucion(fuente="bsd", tarea="x")
+            s.add(e)
+            s.flush()
+            s.add(Lote(ejecucion_id=e.id, tipo="calendario", contenido={}))
+        hilos.append(threading.Thread(target=otro))
+        hilos[0].start()
+        assert entregando.wait(5)
+
+    monkeypatch.setattr(descargas, "calendarios", baja)
+    api.post("/sincronizaciones", headers=ADMIN)
+    final = esperar(api)
+    hilos[0].join()
+    assert (final["error"], final["done_steps"]) == (None, 6)

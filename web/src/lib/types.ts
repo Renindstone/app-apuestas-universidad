@@ -649,7 +649,7 @@ export interface RadarReport {
 /** Aviso de un partido: la ficha del radar de uno de sus equipos, con sus figuras en el once o no */
 export type Alert = RadarTeam & { side: "home" | "away"; caveat: string };
 
-/** Sincronización manual de Datos (`GET`/`POST /sync`) */
+/** Sincronización manual de Datos (`/api/carga/sincronizaciones`) */
 export interface SyncStatus {
   running: boolean;
   started_at: string | null;
@@ -661,11 +661,33 @@ export interface SyncStatus {
   next_allowed_at: string | null;
 }
 
+/** Lo que enseña ms-carga-datos (`GET /api/carga/estado`) */
+export interface CargaStatus {
+  sources: Record<string, { task: string; finished_at: string | null; status: string; reason: string | null; last_ok: string | null }>;
+  lots: { pending: number; failed: number };
+  /** null sin clave de BSD */
+  bsd: { used: number; limit: number } | null;
+}
+
+export interface Ejecuciones {
+  total: number;
+  pagina: number;
+  por_pagina: number;
+  ejecuciones: {
+    id: number;
+    source: string;
+    task: string;
+    status: string;
+    rows: number;
+    requests: number;
+    reason: string | null;
+    started_at: string;
+    finished_at: string | null;
+  }[];
+}
+
+/** Lo que tiene el núcleo (`GET /status`) */
 export interface DataStatus {
-  sources: Record<
-    string,
-    { task: string; finished_at: string | null; status: string; reason?: string | null; last_ok?: string | null }
-  >;
   counts: {
     matches: number;
     matches_with_details: number;

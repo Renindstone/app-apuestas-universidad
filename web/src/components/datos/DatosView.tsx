@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Button, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
+import { type ReactNode, useState } from "react";
+import { Button, Empty, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
 import { type ApiError, post, useApi } from "@/lib/api";
 import { ago, dateTimeLima, int, pct, shortDate, todayLima } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import type { DataStatus, SyncStatus } from "@/lib/types";
+import type { CargaStatus, DataStatus, Ejecuciones, SyncStatus } from "@/lib/types";
 
 const sources = (): Record<string, { name: string; what: string }> => ({
   fdco: {
@@ -17,14 +17,6 @@ const sources = (): Record<string, { name: string; what: string }> => ({
     what: tr(
       "Calendario, alineaciones, lesiones, sanciones, árbitros y estadísticas de jugadores",
       "Fixtures, line-ups, injuries, suspensions, referees and player stats",
-    ),
-  },
-  oddspapi: { name: "OddsPapi", what: tr("Cuotas de Betano (opcional, experimental)", "Betano odds (optional, experimental)") },
-  dedupe: {
-    name: tr("Equipos duplicados", "Duplicate teams"),
-    what: tr(
-      "Une el mismo equipo escrito distinto en cada fuente (cada día a las 05:30)",
-      "Merges the same team spelt differently in each source (every day at 05:30)",
     ),
   },
 });
@@ -69,7 +61,7 @@ function SyncButton({ sync, onChange }: { sync: SyncStatus | undefined; onChange
     setStarting(true);
     setRefused(null);
     try {
-      onChange(await post<SyncStatus>("/sync", {}));
+      onChange(await post<SyncStatus>("/api/carga/sincronizaciones", {}));
     } catch (e) {
       setRefused((e as ApiError).message);
     } finally {
@@ -121,22 +113,12 @@ function daysSince(day: string): number {
 }
 
 export function DatosView() {
-  // Mientras se sincroniza, el estado se mira cada pocos segundos; después, cada minuto
-  const sync = useApi<SyncStatus>("/sync", {
-    refreshInterval: (d) => (d?.running ? 3_000 : d?.next_allowed_at ? 30_000 : 0),
+  // Mientras se sincroniza, el avance se mira cada pocos segundos; después, cada minuto
+  const sync = useApi<SyncStatus>("/api/carga/sincronizaciones/actual", {
+    refreshInterval: (d) => (d?.running ? 3_000 : d?.next_allowed_at ? 30_000 : 60_000),
   });
   const syncing = !!sync.data?.running;
-  const status = useApi<DataStatus>("/status", { refreshInterval: syncing ? 5_000 : 60_000 });
-  const s = status.data;
-  const SOURCES = sources();
-
-  // Al terminar la sincronización se recarga la tabla de fuentes
-  const wasSyncing = useRef(false);
-  const reloadStatus = status.mutate;
-  useEffect(() => {
-    if (wasSyncing.current && !syncing) void reloadStatus();
-    wasSyncing.current = syncing;
-  }, [syncing, reloadStatus]);
+  const cada = syncing ? 5_000 : 60_000;
 
   return (
     <>
@@ -147,101 +129,167 @@ export function DatosView() {
           "When each source was last updated and what data the model works with. It refreshes every minute.",
         )}
       />
-      {status.error ? (
-        <div className="pb-10">
-          <ErrorNote error={status.error} onRetry={() => status.mutate()} />
-        </div>
-      ) : !s ? (
-        <div className="pb-10">
-          <Loading lines={5} />
-        </div>
-      ) : (
-        <>
-          <Section
-            title={tr("Fuentes", "Sources")}
-            intro={tr(
-              "Última tarea registrada de cada fuente. Ninguna fuente puede tumbar la ingesta: si una falla, las demás siguen. «Sincronizar» descarga ahora lo de las 05:30 y las 08:30 de BSD y football-data y reentrena el modelo (tarda unos minutos y no gasta peticiones de OddsPapi).",
-              "Latest recorded task for each source. No source can bring the ingestion down: if one fails, the others carry on. “Sync” downloads now the 05:30 and 08:30 runs from BSD and football-data and retrains the model (it takes a few minutes and spends no OddsPapi requests).",
-            )}
-            actions={<SyncButton sync={sync.data} onChange={(st) => sync.mutate(st, { revalidate: false })} />}
-          >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] border-collapse text-interfaz">
-                <thead>
-                  <tr className="border-b border-regla text-left text-nota text-grafito">
-                    <th className="py-2 pr-4 font-medium">{tr("Fuente", "Source")}</th>
-                    <th className="py-2 pr-4 font-medium">{tr("Última tarea", "Latest task")}</th>
-                    <th className="py-2 pr-4 font-medium">{tr("Estado", "Status")}</th>
-                    <th className="py-2 font-medium">{tr("Terminó", "Finished")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Object.entries(s.sources).map(([key, src]) => (
-                    <tr key={key} className="border-b border-regla-suave align-top">
-                      <td className="py-2.5 pr-4">
-                        <span className="font-semibold">{SOURCES[key]?.name ?? key}</span>
-                        {SOURCES[key] && <span className="block text-nota text-grafito">{SOURCES[key].what}</span>}
-                      </td>
-                      <td className="py-2.5 pr-4 text-grafito">{src.task}</td>
-                      <td className="py-2.5 pr-4">
-                        {statusTag(src.status, src.finished_at)}
-                        {src.reason && <span className="mt-1 block text-nota text-grafito">{src.reason}</span>}
-                      </td>
-                      <td className="num py-2.5">
-                        {src.finished_at ? (
-                          <>
-                            {dateTimeLima(src.finished_at)}
-                            <span className="block text-nota text-grafito">{ago(src.finished_at)}</span>
-                          </>
-                        ) : (
-                          <span className="text-grafito">{tr("Aún no termina", "Not finished yet")}</span>
-                        )}
-                        {src.status !== "ok" && src.last_ok && (
-                          <span className="mt-1 block text-nota text-grafito">
-                            {tr("Último dato bueno:", "Last good data:")} {dateTimeLima(src.last_ok)} ({ago(src.last_ok)})
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!s.sources.oddspapi && (
-              <p className="mt-3 max-w-[68ch] text-nota text-grafito">
-                {tr(
-                  "Sin cuotas de Betano automáticas: OddsPapi no está configurado. Usa Evaluar cuota con la cuota que ves en la app de Betano.",
-                  "No automatic Betano odds: OddsPapi is not set up. Use Check odds with the odds you see in the Betano app.",
-                )}
-              </p>
-            )}
-          </Section>
-
-          <Section title={tr("Modelo y base de datos", "Model and database")}>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
-              <Modelo asOf={s.model_as_of} />
-              <Figure value={int(s.counts.matches)} label={tr("partidos", "matches")} />
-              <Figure
-                value={int(s.counts.matches_with_details)}
-                label={tr(
-                  `con estadísticas detalladas (${pct(s.counts.matches_with_details / Math.max(1, s.counts.matches))})`,
-                  `with detailed stats (${pct(s.counts.matches_with_details / Math.max(1, s.counts.matches))})`,
-                )}
-              />
-              <Figure value={int(s.counts.players)} label={tr("jugadores", "players")} />
-              <Figure value={int(s.counts.active_absences)} label={tr("bajas activas", "current absences")} />
-              <Figure value={int(s.counts.odds_rows)} label={tr("cuotas guardadas", "odds saved")} />
-            </div>
-          </Section>
-        </>
-      )}
+      {/* Cada parte es de un servicio: si uno está apagado, se ve el resto */}
+      <Fuentes cada={cada} sync={<SyncButton sync={sync.data} onChange={(st) => sync.mutate(st, { revalidate: false })} />} />
+      <Descargas cada={cada} />
+      <BaseDeDatos cada={cada} />
       <Servicios />
     </>
   );
 }
 
+/** Las fuentes, los lotes en espera y el cupo de BSD: de ms-carga-datos */
+function Fuentes({ cada, sync }: { cada: number; sync: ReactNode }) {
+  const { data: s, error, mutate } = useApi<CargaStatus>("/api/carga/estado", { refreshInterval: cada });
+  const SOURCES = sources();
+  return (
+    <Section
+      title={tr("Fuentes", "Sources")}
+      intro={tr(
+        "Última descarga de cada fuente. Si una falla, la otra sigue. «Sincronizar» baja ahora lo de las 05:30 y las 08:30 y reentrena el modelo: tarda unos minutos.",
+        "Latest download from each source. If one fails, the other carries on. “Sync” downloads now the 05:30 and 08:30 runs and retrains the model: it takes a few minutes.",
+      )}
+      actions={sync}
+    >
+      {error ? (
+        <ErrorNote error={error} onRetry={() => mutate()} />
+      ) : !s ? (
+        <Loading lines={4} />
+      ) : (
+        <>
+          {Object.keys(s.sources).length === 0 && <Empty>{tr("Todavía no se ha descargado nada. Pulsa «Sincronizar».", "Nothing has been downloaded yet. Press “Sync”.")}</Empty>}
+          <ul className="divide-y divide-regla-suave text-interfaz">
+            {Object.entries(s.sources).map(([key, src]) => (
+              <li key={key} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_12rem_minmax(0,12rem)]">
+                <div>
+                  <p className="font-semibold">{SOURCES[key]?.name ?? key}</p>
+                  {SOURCES[key] && <p className="text-nota text-grafito">{SOURCES[key].what}</p>}
+                </div>
+                <div>
+                  {statusTag(src.status, src.finished_at)}
+                  {src.reason && <p className="mt-1 text-nota text-grafito">{src.reason}</p>}
+                </div>
+                <div className="num">
+                  {src.finished_at ? (
+                    <>
+                      {dateTimeLima(src.finished_at)}
+                      <span className="block text-nota text-grafito">{ago(src.finished_at)}</span>
+                    </>
+                  ) : (
+                    <span className="text-grafito">{tr("Aún no termina", "Not finished yet")}</span>
+                  )}
+                  {src.status === "error" && src.last_ok && (
+                    <span className="mt-1 block text-nota text-grafito">
+                      {tr("Último dato bueno:", "Last good data:")} {dateTimeLima(src.last_ok)} ({ago(src.last_ok)})
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3">
+            <Figure
+              value={int(s.lots.pending)}
+              label={s.lots.pending ? tr("lotes en espera: se entregan solos", "batches waiting: delivered on their own") : tr("lotes en espera", "batches waiting")}
+            />
+            {s.lots.failed > 0 && <Figure value={int(s.lots.failed)} label={tr("lotes que el núcleo rechazó", "batches the core rejected")} tone="rojo" />}
+            {s.bsd ? (
+              <Figure
+                value={int(s.bsd.used)}
+                label={tr(`peticiones a BSD hoy, de ${int(s.bsd.limit)}`, `BSD requests today, of ${int(s.bsd.limit)}`)}
+                tone={s.bsd.used >= s.bsd.limit ? "rojo" : undefined}
+              />
+            ) : (
+              <p className="max-w-xs text-nota text-grafito">
+                {tr("Sin clave de BSD: no hay alineaciones, bajas ni copas.", "No BSD key: there are no line-ups, absences or cups.")}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** Todo lo que se ha bajado, lo último primero */
+function Descargas({ cada }: { cada: number }) {
+  const [pagina, setPagina] = useState(1);
+  const { data: d, error, mutate } = useApi<Ejecuciones>(`/api/carga/ejecuciones?pagina=${pagina}`, { refreshInterval: cada, keepPreviousData: true });
+  const paginas = d ? Math.max(1, Math.ceil(d.total / d.por_pagina)) : 1;
+  return (
+    <Section title={tr("Últimas descargas", "Latest downloads")}>
+      {error ? (
+        <ErrorNote error={error} onRetry={() => mutate()} />
+      ) : !d ? (
+        <Loading lines={4} />
+      ) : d.ejecuciones.length === 0 ? (
+        <Empty>{tr("Aún no hay ninguna.", "There are none yet.")}</Empty>
+      ) : (
+        <ul className="divide-y divide-regla-suave text-interfaz">
+          {d.ejecuciones.map((e) => (
+            <li key={e.id} className="grid gap-x-6 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_8rem_12rem_9rem] sm:items-baseline">
+              <p className="min-w-0 break-words">
+                <span className="font-semibold">{e.task}</span> <span className="text-nota text-grafito">{e.source === "bsd" ? "BSD" : "football-data"}</span>
+                {e.reason && <span className="block text-nota text-grafito">{e.reason}</span>}
+              </p>
+              <div>{e.status === "ok" ? <Tag tone="boli">{tr("Bien", "OK")}</Tag> : statusTag(e.status, e.finished_at)}</div>
+              <p className="num text-nota text-grafito">
+                {tr(
+                  `${int(e.rows)} ${e.rows === 1 ? "fila" : "filas"}, ${int(e.requests)} ${e.requests === 1 ? "petición" : "peticiones"}`,
+                  `${int(e.rows)} ${e.rows === 1 ? "row" : "rows"}, ${int(e.requests)} ${e.requests === 1 ? "request" : "requests"}`,
+                )}
+              </p>
+              <p className="num text-nota text-grafito">{dateTimeLima(e.started_at)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {paginas > 1 && (
+        <nav aria-label={tr("Páginas de descargas", "Download pages")} className="mt-5 flex items-center gap-4 text-interfaz">
+          <Button disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+            {tr("Anterior", "Previous")}
+          </Button>
+          <span className="num">{tr(`Página ${pagina} de ${paginas}`, `Page ${pagina} of ${paginas}`)}</span>
+          <Button disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>
+            {tr("Siguiente", "Next")}
+          </Button>
+        </nav>
+      )}
+    </Section>
+  );
+}
+
+/** Con qué trabaja el modelo: del núcleo */
+function BaseDeDatos({ cada }: { cada: number }) {
+  const { data: s, error, mutate } = useApi<DataStatus>("/status", { refreshInterval: cada });
+  return (
+    <Section title={tr("Modelo y base de datos", "Model and database")}>
+      {error ? (
+        <ErrorNote error={error} onRetry={() => mutate()} />
+      ) : !s ? (
+        <Loading lines={2} />
+      ) : (
+        <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+          <Modelo asOf={s.model_as_of} />
+          <Figure value={int(s.counts.matches)} label={tr("partidos", "matches")} />
+          <Figure
+            value={int(s.counts.matches_with_details)}
+            label={tr(
+              `con estadísticas detalladas (${pct(s.counts.matches_with_details / Math.max(1, s.counts.matches))})`,
+              `with detailed stats (${pct(s.counts.matches_with_details / Math.max(1, s.counts.matches))})`,
+            )}
+          />
+          <Figure value={int(s.counts.players)} label={tr("jugadores", "players")} />
+          <Figure value={int(s.counts.active_absences)} label={tr("bajas activas", "current absences")} />
+          <Figure value={int(s.counts.odds_rows)} label={tr("cuotas guardadas", "odds saved")} />
+        </div>
+      )}
+    </Section>
+  );
+}
+
 function Modelo({ asOf }: { asOf: string | null }) {
-  if (!asOf) return <Figure value={tr("Sin entrenar", "Not trained")} label={tr("ejecuta apuestas train", "run apuestas train")} tone="rojo" />;
+  if (!asOf) return <Figure value={tr("Sin entrenar", "Not trained")} label={tr("pulsa «Sincronizar»", "press “Sync”")} tone="rojo" />;
   const days = daysSince(asOf);
   return (
     <Figure
