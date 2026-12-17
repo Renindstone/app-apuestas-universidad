@@ -215,9 +215,9 @@ def test_mis_apuestas_se_ven_con_el_nucleo_apagado(api, nucleo_caido): ...
 | Volver a mirar | Cada 10 minutos, si un partido de hoy empieza en menos de 80 minutos |
 | Liquidar | Cada 30 minutos (a y 20, y a y 50: el núcleo actualiza resultados a y 15, y a y 45) |
 
-- [ ] **Pruebas que fallan:** `test_liquida_y_calcula_ganancia_y_clv`, `test_una_combinada_perdida_no_espera_a_los_demas_partidos`, `test_las_retiradas_que_se_anunciaron_tambien_se_liquidan`, `test_si_el_nucleo_cae_en_el_segundo_lote_lo_primero_queda_y_el_resto_sigue_abierto`, `test_un_fallo_en_una_fila_no_frena_a_las_demas`, `test_guarda_el_id_nuevo_de_un_partido_fusionado`, `test_rellena_el_cierre_hasta_21_dias_despues`, `test_liquidar_dos_veces_a_la_vez_no_duplica`, `test_vuelve_a_mirar_solo_si_hay_un_partido_cerca`. Se traen las cifras de `test_clv.py`.
-- [ ] **Implementar** en lotes de 200, con una transacción por lote. Un fallo de una tarea se anota en el registro y no para el horario. Con dos copias del servicio, el bloqueo de la base evita que una repita a la otra.
-- [ ] **Commit:** «Las apuestas se liquidan solas».
+- [x] **Pruebas que fallan:** `test_liquida_y_calcula_ganancia_y_clv`, `test_una_combinada_perdida_no_espera_a_los_demas_partidos`, `test_las_retiradas_que_se_anunciaron_tambien_se_liquidan`, `test_si_el_nucleo_cae_en_el_segundo_lote_lo_primero_queda_y_el_resto_sigue_abierto`, `test_un_fallo_en_una_fila_no_frena_a_las_demas`, `test_guarda_el_id_nuevo_de_un_partido_fusionado`, `test_rellena_el_cierre_hasta_21_dias_despues`, `test_liquidar_dos_veces_a_la_vez_no_duplica`, `test_vuelve_a_mirar_solo_si_hay_un_partido_cerca`. Se traen las cifras de `test_clv.py`.
+- [x] **Implementar** en lotes de 200, con una transacción por lote. Un fallo de una tarea se anota en el registro y no para el horario. Con dos copias del servicio, el bloqueo de la base evita que una repita a la otra.
+- [x] **Commit:** «Las apuestas se liquidan solas».
 
 ### Tarea 7: gateway y panel
 

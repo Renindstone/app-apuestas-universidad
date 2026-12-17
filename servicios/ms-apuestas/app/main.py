@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Header, Query, Request
 from sqlalchemy.orm import Session
 
-from app import errores, eureka, mias, recomendaciones, servicios
+from app import errores, eureka, mias, recomendaciones, servicios, tareas
 from app.config import ajustes
 from app.modelos import Base, Sesion, motor
 
@@ -22,8 +22,11 @@ PUERTO = 8083
 async def arranque(_: FastAPI):
     Base.metadata.create_all(motor)  # shortcut: solo crea lo que falta; con cambios de columnas hará falta Alembic
     seguir = asyncio.create_task(servicios.seguir(ajustes.eureka_url)) if ajustes.eureka_url else None
+    horario = tareas.programar()
+    horario.start()
     async with eureka.registrado(ajustes.eureka_url, "MS-APUESTAS", PUERTO):
         yield
+    horario.shutdown(wait=False)
     if seguir:
         seguir.cancel()
         with contextlib.suppress(asyncio.CancelledError):
