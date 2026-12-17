@@ -12,7 +12,7 @@ from collections.abc import Callable
 from functools import lru_cache
 
 from apuestas.core import names
-from apuestas.services import analysis, compare, radar, sync, weekly
+from apuestas.services import analysis, compare, radar, weekly
 
 
 def wants_english(accept_language: str | None) -> bool:
@@ -36,11 +36,6 @@ SELECTIONS = (("Empate", "Draw"), ("Más de ", "Over "), ("Menos de ", "Under ")
 # Datos de «Sorpresas» (weekly.LABELS)
 WEEKLY_EN = {"result": "Result", "goals": "Goals", "corners": "Corners", "shots": "Shots",
              "shots_on_target": "Shots on target", "assists": "Assists", "conceded": "Goals conceded"}
-
-# Pasos de la sincronización manual (sync.py), en el orden de allí
-SYNC_EN = ["Fixtures and results", "football-data results and closing odds", "Duplicate teams",
-           "Details of the matches played", "Line-ups, absences and referees of upcoming matches",
-           "bet365 odds from football-data", "Retraining the model"]
 
 DAYS = {"lun": "Mon", "mar": "Tue", "mié": "Wed", "jue": "Thu", "vie": "Fri", "sáb": "Sat", "dom": "Sun"}
 
@@ -70,14 +65,6 @@ EXACT: dict[str, str] = {
     "Alineación más fuerte que la media reciente": "Line-up stronger than the recent average",
     "No figura en la alineación (o está de baja)": "Not in the line-up (or unavailable)",
     "alineaciones previstas": "predicted line-ups",
-    # Datos (queries.py, sync.py)
-    "Sin conexión a internet en este equipo": "No internet connection on this computer",
-    "El sitio no responde": "The site does not respond",
-    "equipos duplicados": "duplicate teams",
-    **{label: en for (label, _), en in zip(sync.steps(), SYNC_EN, strict=True)},
-    "Ya hay una sincronización en marcha.": "A sync is already running.",
-    "El worker está descargando datos ahora mismo; espera a que termine.":
-        "The worker is downloading data right now; wait for it to finish.",
     # Clásicos con nombre en español (core/rivalries.py); los demás van en su idioma
     "Derbi de Merseyside": "Merseyside derby", "Clásico del noroeste": "North West derby",
     "Derbi de Mánchester": "Manchester derby", "Derbi del norte de Londres": "North London derby",
@@ -158,9 +145,6 @@ PATTERNS: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
      "the model cannot calculate these selections together with the others (they can be refunded): {legs_list}"),
     (r"el modelo no puede calcular estas selecciones juntas: (?P<legs_list>.+)",
      "the model cannot calculate these selections together: {legs_list}"),
-    # Sincronización (sync.py)
-    (r"Se sincronizó hace poco: vuelve a intentarlo en (?P<n>\d+) min\.", "Synced recently: try again in {n} min."),
-    (r"Falló en «(?P<step_t>.+?)»: (?P<rest>.*)", "Failed at “{step_t}”: {rest}"),
     # Errores con datos
     (r"No encuentro el equipo '(?P<x>.*)'", "Can't find the team '{x}'"),
     (r"No encuentro al jugador '(?P<x>.*)'", "Can't find the player '{x}'"),

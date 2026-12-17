@@ -22,7 +22,7 @@ PRIVADAS='app_user|pick|user_bet|user_bet_leg|odds_capture|pick_review|review_vo
   dropdb -U nucleo --if-exists nucleo_nueva && createdb -U nucleo nucleo_nueva
   pg_restore -U nucleo -d nucleo_nueva --no-owner --no-acl --exit-on-error -L /tmp/lista /tmp/copia.dump || {
     dropdb -U nucleo nucleo_nueva; echo 'La copia está incompleta o dañada. No se ha tocado nada.' >&2; exit 1; }"
-"${DC[@]}" stop nucleo nucleo-worker
+"${DC[@]}" stop nucleo
 "${DC[@]}" exec -T nucleo-db sh -c "
   set -e
   dropdb -U nucleo --if-exists --force nucleo_db
@@ -30,4 +30,3 @@ PRIVADAS='app_user|pick|user_bet|user_bet_leg|odds_capture|pick_review|review_vo
   psql -U nucleo -d nucleo_db -Atc \"select 'partidos: ' || count(*) from match\""
 "${DC[@]}" up -d --wait nucleo
 "${DC[@]}" exec -T nucleo apuestas train
-"${DC[@]}" up -d nucleo-worker

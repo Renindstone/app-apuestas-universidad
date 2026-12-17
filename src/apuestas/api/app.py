@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from apuestas import __version__
 from apuestas.api import i18n, interno, interno_apuestas, interno_carga
-from apuestas.services import queries, radar, sync
+from apuestas.services import queries, radar
 
 log = logging.getLogger(__name__)
 
@@ -123,21 +123,6 @@ def health() -> dict:
 @app.get("/status")
 def status() -> dict:
     return queries.data_status()
-
-
-@app.get("/sync")
-def sync_status() -> dict:
-    """Estado de la sincronización manual (botón de Datos)."""
-    return sync.status()
-
-
-@app.post("/sync")
-def sync_start() -> dict:
-    """Descarga ahora lo de las 05:30 y las 08:30 de las fuentes gratuitas (sin OddsPapi) y reentrena, en segundo plano."""
-    try:
-        return sync.start()
-    except sync.SyncRefused as exc:
-        raise HTTPException(409, str(exc)) from exc
 
 
 @app.get("/matches")

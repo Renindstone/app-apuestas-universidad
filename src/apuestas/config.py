@@ -20,26 +20,11 @@ class Settings(BaseSettings):
     timezone: str = "America/Lima"
     var_dir: Path = PROJECT_DIR / "var"
 
-    # FotMob puso una comprobación anti-bots en su API (15-12-2026) y no se esquiva (regla 2): apagada, no se le pide
-    # nada y el calendario y los resultados salen de football-data
-    fotmob_enabled: bool = False
-    # Bzzoiro Sports Data (gratis, 7.500 peticiones al día): alineaciones, bajas, jugadores y calendario. Vacía = no se usa
-    bsd_key: str = ""
-
     # Los microservicios (docs/universidad/diseno.md). Sin clave interna la API no atiende a nadie
     clave_interna: str = ""
     eureka_url: str = ""
 
-    # Fuentes opcionales
-    oddspapi_key: str = ""
-    # Casas de OddsPapi (slugs). Cada una cuesta 1 petición al día. betano.pe = Betano Perú; Pinnacle da la
-    # referencia del mercado afilado en Champions. Añade ",bet365" para sus cuotas de Champions (+30 al mes)
-    oddspapi_bookmakers: str = "betano.pe,pinnacle"
-    # Solo se piden las competiciones con partidos en los próximos N días: la API admite 5 torneos por petición y,
-    # si juegan más (con diez competiciones, casi cada día), hace una segunda petición por casa
-    oddspapi_window_days: float = 3.0
-
-    # Acceso educado a fuentes externas: segundos mínimos entre peticiones al mismo host
+    # Los escudos: segundos mínimos entre peticiones al mismo sitio
     http_min_interval: float = 1.5
     http_user_agent: str = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
 

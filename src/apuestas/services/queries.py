@@ -399,38 +399,9 @@ def evaluate_slip(blocks: list[dict], total_odds: float | None = None) -> dict:
     return {**combo_summary(out, total_odds), "blocks": out}
 
 
-def failure_reason(error: str | None) -> str | None:
-    """Motivo de un fallo de ingesta en una línea, sin el traceback."""
-    if not error:
-        return None
-    first = error.strip().splitlines()[0]
-    if "no se pudo resolver" in first or "name resolution" in first:
-        return "Sin conexión a internet en este equipo"
-    if "no responde" in first or "timed out" in first or "No se pudo descargar" in first:
-        return "El sitio no responde"
-    return first[:160]
-
-
 def data_status() -> dict:
-    from apuestas.ingest.pipeline import detail_source
-
-    # Fuentes que ya no se usan: su último fallo no se muestra (Understat, retirada el 19-11-2026, y FotMob o BSD
-    # cuando no son la fuente de detalle)
-    retired = {"understat", "fotmob", "bsd"} - {detail_source()}
+    """Cuántos datos hay y de cuándo es el modelo. Cómo va cada fuente lo sabe ms-carga-datos."""
     with session_scope() as s:
-        last = {}
-        for src, task, fin, status, error in s.execute(
-                select(m.IngestionRun.source, m.IngestionRun.task, m.IngestionRun.finished_at, m.IngestionRun.status,
-                       m.IngestionRun.error)
-                .where(m.IngestionRun.source.not_in(retired))
-                .order_by(m.IngestionRun.id.desc()).limit(200)):
-            last.setdefault(src, {"task": task, "finished_at": fin.isoformat() if fin else None, "status": status,
-                                  "reason": failure_reason(error) if status == "error" else None})
-        # Cuándo dio datos por última vez cada fuente (para ver desde cuándo falla)
-        for src, fin in s.execute(select(m.IngestionRun.source, func.max(m.IngestionRun.finished_at))
-                                  .where(m.IngestionRun.status == "ok").group_by(m.IngestionRun.source)):
-            if src in last:
-                last[src]["last_ok"] = fin.isoformat() if fin else None
         counts = {
             "matches": s.scalar(select(func.count(m.Match.id))),
             "matches_with_details": s.scalar(select(func.count(m.Match.id)).where(m.Match.details_fetched_at.is_not(None))),
@@ -442,4 +413,4 @@ def data_status() -> dict:
         model_as_of = load_bundle().as_of.isoformat()
     except FileNotFoundError:
         model_as_of = None
-    return {"sources": last, "counts": counts, "model_as_of": model_as_of}
+    return {"counts": counts, "model_as_of": model_as_of}

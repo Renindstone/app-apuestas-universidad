@@ -109,15 +109,3 @@ def season_start_year(d: date) -> int:
 
 def season_label(start_year: int, calendar_year: bool = False) -> str:
     return str(start_year) if calendar_year else f"{start_year}-{str(start_year + 1)[-2:]}"
-
-
-def fd_season_code(start_year: int) -> str:
-    """football-data.co.uk usa '2627' para 2026-27."""
-    return f"{str(start_year)[-2:]}{str(start_year + 1)[-2:]}"
-
-
-def fotmob_season(start_year: int, comp: Competition | None = None) -> str | None:
-    """Temporada de FotMob de ese año; None si la competición no tiene edición ese año (`fotmob_seasons`)."""
-    if comp is not None and comp.fotmob_seasons is not None:
-        return comp.fotmob_seasons.get(start_year)
-    return f"{start_year}/{start_year + 1}"

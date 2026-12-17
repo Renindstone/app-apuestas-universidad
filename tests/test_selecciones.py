@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 from apuestas.api import i18n
 from apuestas.backtest import engine
 from apuestas.core import names
-from apuestas.core.competitions import COMPETITIONS, FULL, NATIONAL, NATIONAL_TEAM, fotmob_season
+from apuestas.core.competitions import COMPETITIONS, FULL, NATIONAL, NATIONAL_TEAM
 from apuestas.db import models as m
-from apuestas.ingest import oddspapi, pipeline, store
-from apuestas.ingest.fotmob import FMDetails, FMMatch, FMPlayer, FMUnavailable
+from apuestas.ingest import store
+from apuestas.ingest.datos import FMDetails, FMMatch, FMPlayer, FMUnavailable
 from apuestas.models import fitting
 from apuestas.services import analysis, picks, queries
 
@@ -36,26 +36,6 @@ def test_nations_league_is_full_without_picks_and_the_rest_is_history():
         assert c.tier == "light" and c.fotmob_stats and c.is_cup
     assert COMPETITIONS["WC"].neutral and COMPETITIONS["EURO"].neutral and not unl.neutral
     assert all(c.picks for c in FULL if c.code not in ("UNL", "NED"))  # la Eredivisie, en prueba desde el 21-11-2026
-
-
-def test_fotmob_seasons_only_the_editions_that_exist():
-    """Con una temporada que no existe, FotMob devuelve la actual: no se pide."""
-    unl = COMPETITIONS["UNL"]
-    assert fotmob_season(2026, unl) == "2026/2027" and fotmob_season(2024, unl) == "2024/2025"
-    assert fotmob_season(2025, unl) is None
-    assert fotmob_season(2025, COMPETITIONS["WC"]) == "2026" and fotmob_season(2023, COMPETITIONS["EURO"]) == "2024"
-    assert fotmob_season(2026, COMPETITIONS["EPL"]) == "2026/2027"
-
-
-def test_sync_downloads_the_four_divisions_and_skips_missing_seasons(monkeypatch):
-    asked = []
-    monkeypatch.setattr(pipeline.fotmob, "league_matches", lambda lid, season, ttl=None: asked.append((lid, season)) or [])
-    monkeypatch.setattr(pipeline.get_settings(), "fotmob_enabled", True)
-    monkeypatch.setattr(pipeline, "_run", lambda source, task, fn: fn())
-    monkeypatch.setattr(pipeline.store, "ensure_competitions", lambda s: {"UNL": None})
-    monkeypatch.setattr(pipeline.store, "get_season", lambda s, comp, year: None)
-    pipeline.sync_leagues([2023, 2024, 2025, 2026], codes=["UNL"])
-    assert asked == [(lid, season) for season in ("2024/2025", "2026/2027") for lid in (9806, 9807, 9808, 9809)]
 
 
 def test_backtest_with_odds_leaves_the_nations_league_out():
@@ -162,11 +142,9 @@ def test_ireland_is_not_northern_ireland():
     assert names.similarity("Ireland", "Northern Ireland") < 90
 
 
-def test_competition_code_and_oddspapi_tournament():
+def test_competition_code_of_the_nations_league():
     for text in ("unl", "Nations League", "UEFA Nations League"):
         assert queries.competition_code(text) == "UNL"
-    assert oddspapi.TOURNAMENTS["UNL"] == ("uefa-nations-league", "international")
-    assert not {"WCQ", "WC", "EURO"} & set(oddspapi.TOURNAMENTS)
 
 
 def test_notes_for_national_teams_are_translated():

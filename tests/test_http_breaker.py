@@ -1,10 +1,11 @@
-"""Un host que no acepta conexiones se da por caído un rato: las demás descargas no esperan sus reintentos."""
+"""El cliente de los escudos. Un host que no acepta conexiones se da por caído un rato: las demás descargas no esperan sus reintentos."""
+
+import gzip
 
 import httpx
 import pytest
 
 from apuestas.ingest import http
-from apuestas.services.queries import failure_reason
 
 
 @pytest.fixture
@@ -88,24 +89,11 @@ def test_no_internet_here_does_not_mark_the_host_down(make_client):
     assert len(calls) == 6  # cuando vuelva internet se probará enseguida, sin pausa de 30 minutos
 
 
-@pytest.mark.parametrize("error, reason", [
-    (None, None),
-    ("No se pudo descargar https://www.football-data.co.uk/mmz4281/2627/E0.csv: timed out\nTraceback ...",
-     "El sitio no responde"),
-    ("www.football-data.co.uk no responde; se vuelve a probar en 29 min", "El sitio no responde"),
-    ("Interrumpida al reiniciar el worker", "Interrumpida al reiniciar el worker"),
-    ("www.fotmob.com no responde (sin conexión): [Errno -3] Temporary failure in name resolution",
-     "Sin conexión a internet en este equipo"),
-])
-def test_failure_reason_is_one_short_line(error, reason):
-    assert failure_reason(error) == reason
-
-
-def test_a_maintenance_page_is_not_cached_and_the_next_download_recovers(make_client):
-    pages = [httpx.Response(200, text="<html>We will come back soon</html>"), httpx.Response(200, json={"ok": 1})]
-    c, calls = make_client(lambda request: pages.pop(0))
-    with pytest.raises(http.SourceUnavailable, match="mantenimiento"):
-        c.get_json("https://understat.com/getLeagueData/EPL/2025", ttl=None)  # ttl=None: caché para siempre
-    assert c.get_json("https://understat.com/getLeagueData/EPL/2025", ttl=None) == {"ok": 1}
-    assert c.get_json("https://understat.com/getLeagueData/EPL/2025", ttl=None) == {"ok": 1}
-    assert len(calls) == 2  # lo bueno sí se queda en la caché
+@pytest.mark.parametrize("damaged", [b"", gzip.compress(b"ok" * 500)[:20], bytes(40)])
+def test_a_file_damaged_by_a_power_cut_is_downloaded_again(make_client, damaged):
+    c, calls = make_client(lambda request: httpx.Response(200, content=b"ok"))
+    url = "https://sports.bzzoiro.com/img/team/1/"
+    c.get_bytes(url, ttl=None)
+    c._cache_path(url, None, None).write_bytes(damaged)
+    assert c.get_bytes(url, ttl=None) == b"ok" and len(calls) == 2
+    assert c.get_bytes(url, ttl=None) == b"ok" and len(calls) == 2  # y este ya vale

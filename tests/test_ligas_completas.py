@@ -1,7 +1,6 @@
-"""Serie A y Ligue 1 (21-10-2026), Portugal y Bélgica (29-10-2026), Turquía (30-10-2026) y Eredivisie (21-11-2026) como ligas completas: fuentes, cuotas de
-OddsPapi, backtest y consultas."""
+"""Serie A y Ligue 1 (21-10-2026), Portugal y Bélgica (29-10-2026), Turquía (30-10-2026) y Eredivisie (21-11-2026) como ligas completas: fuentes,
+backtest y consultas."""
 
-from contextlib import contextmanager
 from datetime import UTC, datetime
 
 import pytest
@@ -12,8 +11,8 @@ from apuestas.backtest import engine
 from apuestas.core import names
 from apuestas.core.competitions import COMPETITIONS, FULL, LIGHT
 from apuestas.db import models as m
-from apuestas.ingest import oddspapi, store
-from apuestas.ingest.fotmob import FMMatch
+from apuestas.ingest import store
+from apuestas.ingest.datos import FMMatch
 from apuestas.services import queries
 
 
@@ -68,62 +67,6 @@ def test_light_league_becomes_full_in_the_database(s):
 )
 def test_competition_code_accepts_code_or_name(text, code):
     assert queries.competition_code(text) == code
-
-
-def test_oddspapi_requests_per_bookmaker_with_eight_competitions(s, monkeypatch):
-    """Cada llamada cuenta 1 en el cupo y admite 5 torneos: hasta 5 competiciones, 1 por casa; de 6 a 9, 2."""
-    tournaments = [
-        {"tournamentId": 17, "tournamentSlug": "premier-league", "categorySlug": "england"},
-        {"tournamentId": 35, "tournamentSlug": "bundesliga", "categorySlug": "germany"},
-        {"tournamentId": 8, "tournamentSlug": "laliga", "categorySlug": "spain"},
-        {"tournamentId": 23, "tournamentSlug": "serie-a", "categorySlug": "italy"},
-        {"tournamentId": 34, "tournamentSlug": "ligue-1", "categorySlug": "france"},
-        {"tournamentId": 238, "tournamentSlug": "liga-portugal", "categorySlug": "portugal"},
-        {"tournamentId": 38, "tournamentSlug": "pro-league", "categorySlug": "belgium"},
-        {"tournamentId": 52, "tournamentSlug": "super-lig", "categorySlug": "turkiye"},
-        {"tournamentId": 37, "tournamentSlug": "eredivisie", "categorySlug": "netherlands"},
-        {"tournamentId": 7, "tournamentSlug": "uefa-champions-league", "categorySlug": "international-clubs"},
-        {"tournamentId": 99, "tournamentSlug": "serie-b", "categorySlug": "italy"},
-        {"tournamentId": 239, "tournamentSlug": "liga-portugal-2", "categorySlug": "portugal"},
-    ]
-    calls = []
-
-    def fake_get(path, ttl, **params):
-        calls.append((path, params))
-        return {"tournaments": tournaments, "markets": [], "participants": {}}.get(path, [])
-
-    @contextmanager
-    def same_session():
-        yield s
-
-    monkeypatch.setattr(oddspapi, "_get", fake_get)
-    monkeypatch.setattr(oddspapi, "bookmakers", lambda: ["betano.pe", "pinnacle"])
-    monkeypatch.setattr(oddspapi, "session_scope", same_session)
-    assert oddspapi.tournament_ids() == {"EPL": 17, "BUN": 35, "LAL": 8, "SA": 23, "L1": 34, "POR": 238, "BEL": 38,
-                                         "TUR": 52, "NED": 37, "UCL": 7}
-
-    # Fin de semana: juegan las cinco ligas y no la Champions
-    monkeypatch.setattr(oddspapi, "playing_soon", lambda days, now=None: {"EPL", "BUN", "LAL", "SA", "L1"})
-    calls.clear()
-    oddspapi.sync_upcoming()
-    odds_calls = [p for path, p in calls if path == "odds-by-tournaments"]
-    assert [p["bookmaker"] for p in odds_calls] == ["betano.pe", "pinnacle"]
-    assert all(p["tournamentIds"] == "17,35,8,23,34" for p in odds_calls)
-
-    # Fin de semana con las ocho ligas: dos peticiones por casa
-    eight = {"EPL", "BUN", "LAL", "SA", "L1", "POR", "BEL", "TUR"}
-    monkeypatch.setattr(oddspapi, "playing_soon", lambda days, now=None: eight)
-    calls.clear()
-    oddspapi.sync_upcoming()
-    odds_calls = [p["tournamentIds"] for path, p in calls if path == "odds-by-tournaments"]
-    assert odds_calls == ["17,35,8,23,34", "238,38,52", "17,35,8,23,34", "238,38,52"]
-
-    # Semana de Champions con liga entre semana: seis, en dos peticiones por casa
-    monkeypatch.setattr(oddspapi, "playing_soon", lambda days, now=None: {"EPL", "BUN", "LAL", "SA", "L1", "UCL"})
-    calls.clear()
-    oddspapi.sync_upcoming()
-    odds_calls = [p["tournamentIds"] for path, p in calls if path == "odds-by-tournaments"]
-    assert odds_calls == ["17,35,8,23,34", "7", "17,35,8,23,34", "7"]
 
 
 def test_fotmob_adopts_the_football_data_match_of_a_league_that_was_light(s):

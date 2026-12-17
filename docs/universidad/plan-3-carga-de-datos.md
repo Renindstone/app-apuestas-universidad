@@ -254,11 +254,11 @@ def test_sin_clave_de_bsd_solo_se_baja_football_data(): ...
 - Se quedan `ingest/store.py`, `dedupe.py`, `lotes.py` y `http.py`, este solo para los escudos, que son públicos y no usan la clave.
 - La migración borra `ingestion_run`. La clave de BSD sale del núcleo y pasa a ms-carga-datos.
 
-- [ ] **Antes de borrar:** `pg_dump` de `nucleo_db` a `var/backups/`.
-- [ ] **Prueba que falla:** `test_el_nucleo_no_descarga`: ni rutas `/sync`, ni tabla `ingestion_run`, ni un módulo que pida a otra dirección que no sea la de los escudos.
-- [ ] **Borrar**, junto con las pruebas de lo borrado. Las de guardar (`test_store`, `test_dedupe`, `test_selecciones` y las que crean partidos con las fuentes) se conservan, entrando por `lotes.aplicar`.
-- [ ] **Comprobar:** pruebas del núcleo, `ruff`, y en un proyecto de Docker aparte: cargar una copia, y empezar con el núcleo vacío y sincronizar.
-- [ ] **Commit:** «El núcleo deja de descargar datos».
+- [x] **Antes de borrar:** `pg_dump` de `nucleo_db` a `var/backups/`.
+- [x] **Prueba que falla:** `test_el_nucleo_no_descarga`: ni rutas `/sync`, ni tabla `ingestion_run`, ni un módulo que pida a otra dirección que no sea la de los escudos.
+- [x] **Borrar**, junto con las pruebas de lo borrado. Las de guardar (`test_store`, `test_dedupe`, `test_selecciones` y las que crean partidos con las fuentes) se conservan, entrando por `lotes.aplicar`.
+- [x] **Comprobar:** pruebas del núcleo, `ruff`, y en un proyecto de Docker aparte: cargar una copia, y empezar con el núcleo vacío y sincronizar.
+- [x] **Commit:** «El núcleo deja de descargar datos».
 
 ### Tarea 8: prueba completa y documentación
 

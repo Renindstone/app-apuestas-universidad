@@ -1,4 +1,4 @@
-# Núcleo: el programa Popepo-Bet. La misma imagen sirve para la API y para las tareas programadas (ver infra/docker-compose.yml).
+# Núcleo: el programa Popepo-Bet. Las descargas y su horario son de servicios/ms-carga-datos.
 FROM python:3.14-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONUTF8=1 APUESTAS_VAR_DIR=/app/var

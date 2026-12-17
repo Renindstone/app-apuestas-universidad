@@ -10,7 +10,7 @@ from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from pydantic import ValidationError
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -49,6 +49,7 @@ def recibir(lote: lotes.Lote) -> dict:
 # el once típico); de los torneos de selecciones, lo jugado con sus alineaciones
 COMPLETAS = [c.code for c in COMPETITIONS.values() if c.tier == "full"]
 CON_DETALLE = [*COMPLETAS, *(c.code for c in COMPETITIONS.values() if c.tier == "light" and c.fotmob_stats)]
+DE_FOOTBALL_DATA = {c.code for c in COMPETITIONS.values() if c.fd_code or c.fd_extra}
 TERMINADO = timedelta(hours=3)  # desde el inicio
 ALINEACIONES = timedelta(minutes=75)
 
@@ -76,10 +77,11 @@ def pendientes(dias: Annotated[int, Query(ge=1, le=14)] = 4, limite: Annotated[i
                 .where(m.Competition.code.in_(ligas), m.Match.bsd_id.is_not(None), *donde).order_by(orden).limit(tope))]
 
         por_jugar = (m.Match.status == "scheduled", m.Match.kickoff_utc >= ahora - TERMINADO)
-        hay_historial = s.scalar(select(m.Match.id).join(m.Season).where(
-            m.Match.status == "finished", m.Season.start_year < actual).limit(1)) is not None
+        # Con que falte una liga se pide todo: la primera carga pudo cortarse a la mitad. Repetirla apenas cuesta, por la caché
+        con_historial = set(s.scalars(select(m.Competition.code).where(select(m.Match.id).join(m.Season).where(
+            m.Match.competition_id == m.Competition.id, m.Match.status == "finished", m.Season.start_year < actual).exists())))
         return {
-            "seasons": [actual] if hay_historial else list(range(actual - get_settings().history_seasons, actual + 1)),
+            "seasons": [actual] if con_historial >= DE_FOOTBALL_DATA else list(range(actual - get_settings().history_seasons, actual + 1)),
             "upcoming": buscar(COMPLETAS, *por_jugar, m.Match.kickoff_utc <= ahora + timedelta(days=dias)),
             "played": buscar(CON_DETALLE, m.Match.kickoff_utc < ahora - TERMINADO, m.Match.status.in_(["finished", "scheduled"]),
                              or_(m.Match.details_fetched_at.is_(None), m.Match.details_fetched_at < m.Match.kickoff_utc + timedelta(hours=2)),
@@ -109,8 +111,10 @@ def _sin_parar(nombre: str, fn) -> dict:
 
 
 @rutas.post("/entrenamiento")
-def entrenar() -> dict:
-    """Une los equipos repetidos, entrena y deja listos los escudos. Los lunes, además, guarda aparte las temporadas viejas."""
+def entrenar(despues: BackgroundTasks) -> dict:
+    """Une los equipos repetidos y entrena. Los lunes, además, guarda aparte las temporadas viejas.
+
+    Los escudos que falten se bajan después de contestar: la primera vez son minutos."""
     if not _entrenando.acquire(blocking=False):
         raise HTTPException(409, "Ya hay un entrenamiento en marcha.")
     try:
@@ -122,7 +126,7 @@ def entrenar() -> dict:
         fitting.save_bundle(modelo)
         fitting.store_team_ratings(modelo)
         log.info("Modelo actualizado a %s; %d equipos repetidos unidos", modelo.as_of, len(unidos))
-        _sin_parar("escudos", lambda: {"n": queries.warm_team_logos()})
+        despues.add_task(_sin_parar, "escudos", lambda: {"n": queries.warm_team_logos()})
         guardadas = _sin_parar("temporadas", seasons.apply_tiers) if hoy().weekday() == 0 else {}
         return {"model_as_of": modelo.as_of.isoformat(), "merged_teams": len(unidos), "archived": len(guardadas)}
     finally:

@@ -83,7 +83,7 @@ def store(s: Session, an: MatchAnalysis, bundle: ModelBundle, now: datetime | No
         try:
             return _upsert(s, an.match.id, an.stage, version, payload, now)
         except IntegrityError:
-            # El worker y la API la escribieron a la vez: la otra ya está, se actualiza
+            # Dos peticiones la escribieron a la vez: la otra ya está, se actualiza
             return _upsert(s, an.match.id, an.stage, version, payload, now)
     except Exception:  # noqa: BLE001 - la previa es un extra: las apuestas del día siguen igual
         log.exception("No se pudo guardar la previa del partido %s", an.match.id)

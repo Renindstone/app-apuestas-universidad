@@ -1,12 +1,9 @@
-"""Cliente HTTP "educado" para fuentes externas.
+"""Descarga de los escudos, lo único que el núcleo busca en internet. Lo demás lo trae ms-carga-datos.
 
-- Respeta un intervalo mínimo entre peticiones al mismo host.
-- Guarda en disco (gzip) las respuestas para no repetir descargas: los partidos terminados
-  no cambian, así que se cachean para siempre; lo demás tiene un TTL.
-- Reintenta con espera exponencial ante errores temporales.
-- Si un host no acepta la conexión tras los reintentos, se da por caído durante `HOST_DOWN_PAUSE` y las demás
-  descargas de ese host fallan al momento (`SourceUnavailable`) en vez de esperar cada una sus reintentos.
-- No intenta saltarse protecciones anti-bots: si una fuente bloquea (403), se registra y se sigue.
+- Respeta un intervalo mínimo entre peticiones al mismo sitio y guarda en disco lo que ya bajó.
+- Reintenta con espera creciente ante errores temporales. Si un sitio no acepta la conexión, se da por caído durante
+  `HOST_DOWN_PAUSE` en vez de esperar los reintentos de cada escudo.
+- No intenta saltarse protecciones: si el sitio dice que no (401 o 403), se deja.
 """
 
 from __future__ import annotations
@@ -18,8 +15,8 @@ import logging
 import socket
 import threading
 import time
+import zlib
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -37,8 +34,7 @@ class SourceUnavailable(RuntimeError):
     """El host no acepta conexiones (caído o inalcanzable). Se vuelve a probar pasada la pausa."""
 
 
-# Tras agotar los reintentos sin poder conectar, ese host no se vuelve a probar en 30 minutos. Sin esto, con
-# football-data caído (21-10-2026) cada archivo esperaba 104 s y la ingesta de resultados tardaba casi una hora.
+# Tras agotar los reintentos sin poder conectar, ese sitio no se vuelve a probar en 30 minutos
 HOST_DOWN_PAUSE = 1800.0
 
 
@@ -78,16 +74,16 @@ class PoliteClient:
             return None
         if ttl is not None and time.time() - path.stat().st_mtime > ttl:
             return None
-        return gzip.decompress(path.read_bytes())
+        try:
+            return gzip.decompress(path.read_bytes()) or None
+        except (OSError, EOFError, zlib.error):  # un apagón puede dejarlo vacío o a medias: se vuelve a pedir
+            return None
 
     def _write_cache(self, path: Path, content: bytes) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(gzip.compress(content))
         tmp.replace(path)
-
-    def forget(self, url: str, params: dict | None = None, headers: dict | None = None) -> None:
-        self._cache_path(url, params, headers).unlink(missing_ok=True)
 
     # ------------------------------------------------------------------ red
     def _throttle(self, host: str) -> None:
@@ -104,12 +100,8 @@ class PoliteClient:
         headers: dict | None = None,
         ttl: float | None = 3600,
         retries: int = 3,
-        store: bool = True,
     ) -> bytes:
-        """Descarga con caché. `ttl=None` = cachear para siempre; `ttl=0` = siempre descargar.
-
-        `store=False` no guarda la respuesta en disco (p.ej. si trae datos sensibles, como una clave de API).
-        """
+        """Descarga con caché. `ttl=None` = cachear para siempre; `ttl=0` = siempre descargar."""
         path = self._cache_path(url, params, headers)
         if ttl != 0:
             cached = self._read_cache(path, ttl)
@@ -139,11 +131,9 @@ class PoliteClient:
                 time.sleep(2**attempt * 5)
                 continue
             if resp.status_code >= 400:
-                # Sin la URL completa: los parámetros pueden llevar claves de API (p.ej. OddsPapi usa ?apiKey=)
                 raise RuntimeError(f"{host} respondió {resp.status_code} para {urlparse(url).path}: "
                                    f"{resp.text[:300]}")
-            if store:
-                self._write_cache(path, resp.content)
+            self._write_cache(path, resp.content)
             self._down_until.pop(host, None)
             return resp.content
         if _dns_failure(last_exc):
@@ -154,19 +144,6 @@ class PoliteClient:
             log.warning("%s no acepta conexiones; se salta durante %d min", host, HOST_DOWN_PAUSE // 60)
             raise SourceUnavailable(f"{host} no responde (sin conexión): {last_exc}")
         raise RuntimeError(f"No se pudo descargar {url}: {last_exc}")
-
-    def get_json(self, url: str, **kwargs: Any) -> Any:
-        raw = self.get_bytes(url, **kwargs)
-        try:
-            return json.loads(raw)
-        except ValueError as exc:
-            # Una página de mantenimiento con 200 (Understat, 3-11-2026) no puede quedarse en la caché: con ttl=None
-            # sería para siempre. Sin la URL completa: los parámetros pueden llevar claves de API
-            self.forget(url, kwargs.get("params"), kwargs.get("headers"))
-            raise SourceUnavailable(f"{urlparse(url).netloc} no devolvió datos (¿está en mantenimiento?)") from exc
-
-    def get_text(self, url: str, encoding: str = "utf-8", **kwargs: Any) -> str:
-        return self.get_bytes(url, **kwargs).decode(encoding, errors="replace")
 
 
 _client: PoliteClient | None = None

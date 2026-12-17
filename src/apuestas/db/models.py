@@ -23,7 +23,6 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
-    Text,
     UniqueConstraint,
     Uuid,
     func,
@@ -355,15 +354,3 @@ class ReceivedBatch(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     tipo: Mapped[str] = mapped_column(String(12))
     recibido_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-
-class IngestionRun(Base):
-    __tablename__ = "ingestion_run"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    source: Mapped[str] = mapped_column(String(24), index=True)
-    task: Mapped[str] = mapped_column(String(60))
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    status: Mapped[str] = mapped_column(String(10), default="running")  # running | ok | error
-    rows: Mapped[int | None] = mapped_column(Integer)
-    error: Mapped[str | None] = mapped_column(Text)

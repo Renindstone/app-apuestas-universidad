@@ -15,7 +15,7 @@ el mismo día (salvo el mismo partido duplicado) y vienen de fuentes distintas. 
   - Los demás quedan para revisar a mano (`apuestas equipos duplicados`).
 - `merge_teams()`: fusiona un equipo en otro. Antes junta los partidos duplicados (cuotas, estadísticas,
   alineaciones…) y después reapunta todas las tablas.
-- `merge_safe()`: fusiona solos los pares seguros. Lo llama la ingesta al terminar.
+- `merge_safe()`: fusiona solos los pares seguros. Se llama antes de cada entrenamiento.
 """
 
 from __future__ import annotations

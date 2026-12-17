@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from apuestas.core.competitions import LIGHT
 from apuestas.db import models as m
-from apuestas.ingest import datos, fotmob, store
+from apuestas.ingest import datos, store
 
 
 @pytest.fixture
@@ -93,46 +93,17 @@ def test_full_details_store_lineups_and_players(s):
     assert s.scalar(select(func.count()).select_from(m.PlayerMatchStats)) == 2
 
 
-def _upcoming_payload(lineup_type: str) -> dict:
-    """Respuesta de FotMob de un partido por jugar (equipos 1 y 2 de `_cup_match`) con un once de 11."""
-    starters = [{"id": 100 + i, "name": f"Titular {i}", "usualPlayingPositionId": 2} for i in range(11)]
-    return {
-        "general": {"matchId": "99", "matchTimeUTCDate": "2025-10-02T16:45:00.000Z"},
-        "header": {"teams": [{"id": 1, "score": 0}, {"id": 2, "score": 0}],
-                   "status": {"utcTime": "2025-10-02T16:45:00.000Z", "started": False, "finished": False}},
-        "content": {"lineup": {"lineupType": lineup_type, "homeTeam": {"id": 1, "starters": starters, "subs": []},
-                               "awayTeam": {"id": 2, "starters": [], "subs": []}}},
-    }
-
-
-def test_last_starting_xi_is_stored_as_predicted_until_the_official_one(s):
-    """FotMob da el último once titular (lastStarting11) días antes: es probable, no confirmado."""
+def test_predicted_lineup_until_the_official_one(s):
     match = _cup_match(s, "UCL")
-    store.apply_details(s, match, fotmob.parse_match_details(_upcoming_payload("lastStarting11")))
-    s.flush()
-    assert match.lineup_status == "predicted"
-    assert set(s.scalars(select(m.Lineup.status))) == {"predicted"}
-
-    store.apply_details(s, match, fotmob.parse_match_details(_upcoming_payload("standard")))
-    s.flush()
-    assert match.lineup_status == "confirmed"
-    assert set(s.scalars(select(m.Lineup.status))) == {"confirmed"}
-
-def test_players_without_fotmob_id_are_skipped(s):
-    """FotMob da id 0 a los jugadores sin ficha (canteranos de Turquía, 30-10-2026): antes se ataban todos a un mismo
-    jugador y dos en el mismo once rompían la clave única de la alineación."""
-    payload = _upcoming_payload("predicted")
-    payload["content"]["lineup"]["homeTeam"]["subs"] = [{"id": 0, "name": "Oguz Arslan"}, {"id": 0, "name": "Kartal Yigit"}]
-    payload["content"]["lineup"]["homeTeam"]["unavailable"] = [{"id": 0, "name": "Sin ficha"}]
-    payload["content"]["playerStats"] = {"0": {"teamId": 1, "name": "Sin ficha"}, "100": {"teamId": 1, "name": "Titular 0"}}
-    det = fotmob.parse_match_details(payload)
-    assert len(det.players) == 11 and not det.unavailable and list(det.player_stats) == [100]
-    store.apply_details(s, _cup_match(s, "UCL"), det)
-    s.flush()
-    assert s.scalar(select(func.count(m.Lineup.id))) == 11
+    for status in ("predicted", "confirmed"):
+        det = _details(finished=False)
+        det.lineup_type = status
+        store.apply_details(s, match, det)
+        s.flush()
+        assert match.lineup_status == status and set(s.scalars(select(m.Lineup.status))) == {status}
 
 
 def test_europa_and_conference_bring_stats():
     assert [c.code for c in LIGHT if c.fotmob_stats and not c.national] == ["UEL", "UECL"]
-    # Los torneos de selecciones también, y además con alineaciones y jugadores (pipeline.sync_details)
+    # Los torneos de selecciones también, y además con alineaciones y jugadores
     assert [c.code for c in LIGHT if c.fotmob_stats and c.national] == ["WCQ", "WC", "EURO"]

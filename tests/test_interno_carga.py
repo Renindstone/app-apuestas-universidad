@@ -5,10 +5,11 @@ from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from fastapi import BackgroundTasks
 from test_lotes import AHORA, calendario, detalle, enviar, fila, interno, partido, resultados, s  # noqa: F401
 
 from apuestas.api import interno_carga
-from apuestas.core.competitions import season_start_year
+from apuestas.core.competitions import COMPETITIONS, season_start_year
 from apuestas.db import models as m
 from apuestas.ingest import store
 from apuestas.services import picks
@@ -70,9 +71,13 @@ def test_known_lleva_el_resultado_que_ya_se_sabe(interno, s):  # noqa: F811
 
 def test_con_el_nucleo_vacio_pide_cuatro_temporadas(interno, s):  # noqa: F811
     assert pendientes(interno)["seasons"] == list(range(ACTUAL - 3, ACTUAL + 1))
-    cuerpo = resultados(fila())
-    cuerpo["contenido"]["seasons"] = {str(ACTUAL - 1): [fila()]}
-    enviar(interno, cuerpo)
+    ligas = [c.code for c in COMPETITIONS.values() if c.fd_code or c.fd_extra]
+    for liga in ligas:
+        # Si la primera carga se corta a la mitad, las ligas que faltan no pueden quedarse sin historial
+        assert len(pendientes(interno)["seasons"]) == 4, liga
+        cuerpo = resultados(fila(f"Local {liga}", f"Visita {liga}"), liga=liga)
+        cuerpo["contenido"]["seasons"] = {str(ACTUAL - 1): cuerpo["contenido"]["seasons"]["2026"]}
+        enviar(interno, cuerpo)
     assert pendientes(interno)["seasons"] == [ACTUAL]
 
 
@@ -105,9 +110,16 @@ def test_entrenar_une_equipos_y_actualiza_el_modelo(interno, s, pasos):  # noqa:
     assert pasos == ["unir", "entrenar", "guardar", "ratings", "escudos"]
 
 
+def test_contesta_sin_esperar_a_los_escudos(pasos, s):  # noqa: F811
+    """La primera vez son casi 200, a 1,5 segundos cada uno: quien espera lo tomaría por un núcleo apagado."""
+    despues = BackgroundTasks()
+    assert interno_carga.entrenar(despues)["merged_teams"] == 2
+    assert "escudos" not in pasos and len(despues.tasks) == 1
+
+
 def test_el_mantenimiento_solo_los_lunes(interno, s, pasos, monkeypatch):  # noqa: F811
     monkeypatch.setattr(interno_carga, "hoy", lambda: date(2026, 12, 14))
-    assert interno.post("/interno/carga/entrenamiento").json()["archived"] == 1 and pasos[-1] == "temporadas"
+    assert interno.post("/interno/carga/entrenamiento").json()["archived"] == 1 and "temporadas" in pasos
 
 
 def test_entrenar_dos_veces_a_la_vez_responde_409(interno, s, pasos, monkeypatch):  # noqa: F811

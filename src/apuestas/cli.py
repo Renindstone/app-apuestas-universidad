@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 
 import typer
 from rich.console import Console
 
 app = typer.Typer(help="Análisis de apuestas de fútbol", no_args_is_help=True)
-ingest_app = typer.Typer(help="Descarga de datos", no_args_is_help=True)
-app.add_typer(ingest_app, name="ingest")
 console = Console()
 
 
@@ -20,59 +17,6 @@ def _logging(verbose: bool) -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)
-
-
-@ingest_app.command("all")
-def ingest_all(
-    seasons: int = typer.Option(None, help="Temporadas de historial además de la actual"),
-    backfill: int = typer.Option(300, help="Máximo de partidos jugados sin detalle a descargar"),
-    verbose: bool = False,
-) -> None:
-    """Sincroniza todas las fuentes (calendario, resultados, estadísticas, cuotas)."""
-    from apuestas.core.competitions import season_start_year
-    from apuestas.ingest import pipeline
-
-    _logging(verbose)
-    years = None
-    if seasons is not None:
-        cur = season_start_year(datetime.now(UTC).date())
-        years = list(range(cur - seasons, cur + 1))
-    pipeline.full_sync(years, backfill_limit=backfill)
-    console.print("[green]Ingesta completa[/green]")
-
-
-@ingest_app.command("details")
-def ingest_details(days: int = 4, backfill: int = 300, force: bool = False, verbose: bool = False) -> None:
-    """Detalles de los partidos (BSD): alineaciones, bajas, árbitro y estadísticas."""
-    from apuestas.ingest import pipeline
-
-    _logging(verbose)
-    n = pipeline.sync_details(days_ahead=days, backfill_limit=backfill, force_upcoming=force)
-    console.print(f"{n} partidos actualizados")
-
-
-@ingest_app.command("odds")
-def ingest_odds(verbose: bool = False) -> None:
-    """Cuotas de los próximos partidos."""
-    from apuestas.ingest import pipeline
-
-    _logging(verbose)
-    pipeline.sync_upcoming_odds()
-
-
-@ingest_app.command("oddspapi")
-def ingest_oddspapi(estado: bool = typer.Option(False, "--estado", help="Solo muestra la cuota mensual usada"),
-                    verbose: bool = False) -> None:
-    """Cuotas de Betano (u otras casas de tu suscripción) desde OddsPapi. Cada llamada gasta cuota."""
-    from apuestas.ingest import oddspapi, pipeline
-
-    _logging(verbose)
-    if estado:
-        _print_json(oddspapi.account_status())
-        return
-    n = pipeline._run("oddspapi", "upcoming odds", oddspapi.sync_upcoming)
-    console.print(f"{n} cuotas nuevas guardadas")
-    _print_json(oddspapi.account_status())
 
 
 def _print_json(data) -> None:
@@ -190,7 +134,7 @@ def evaluate(match: str, market: str, selection: str, odds: float, line: float =
 
 @app.command()
 def status() -> None:
-    """Estado de las fuentes de datos y del modelo."""
+    """Cuántos datos hay y de cuándo es el modelo."""
     from apuestas.services import queries
 
     _print_json(queries.data_status())
@@ -202,15 +146,6 @@ def api(host: str = "127.0.0.1", port: int = 8000) -> None:
     import uvicorn
 
     uvicorn.run("apuestas.api.app:app", host=host, port=port)
-
-
-@app.command()
-def worker() -> None:
-    """Tareas programadas (ingesta diaria, alineaciones, resultados, archivo)."""
-    from apuestas.jobs.scheduler import run
-
-    _logging(False)
-    run()
 
 
 archive_app = typer.Typer(help="Almacenamiento por niveles y archivo histórico", no_args_is_help=True)
@@ -248,7 +183,7 @@ app.add_typer(teams_app, name="equipos")
 
 @teams_app.command("duplicados")
 def teams_duplicates() -> None:
-    """Pares que parecen el mismo club. Los seguros se fusionan solos en cada ingesta; el resto, a mano."""
+    """Pares que parecen el mismo club. Los seguros se fusionan solos antes de cada entrenamiento; el resto, a mano."""
     from apuestas.db.session import session_scope
     from apuestas.ingest import dedupe
 
@@ -275,11 +210,14 @@ def teams_merge(keep_id: int, drop_id: int, si: bool = typer.Option(False, "--si
 
 @teams_app.command("fusionar-seguros")
 def teams_merge_safe() -> None:
-    """Fusiona ahora los pares seguros (lo mismo que hace la ingesta al terminar)."""
-    from apuestas.ingest import pipeline
+    """Fusiona ahora los pares seguros (lo mismo que antes de cada entrenamiento)."""
+    from apuestas.db.session import session_scope
+    from apuestas.ingest import dedupe
 
     _logging(False)
-    console.print(f"{pipeline.merge_duplicate_teams()} equipos fusionados. Vuelve a entrenar: apuestas train")
+    with session_scope() as s:
+        unidos = dedupe.merge_safe(s)
+    console.print(f"{len(unidos)} equipos fusionados. Vuelve a entrenar: apuestas train")
 
 
 if __name__ == "__main__":
