@@ -36,10 +36,11 @@ def liquidar(s: Session, ahora: datetime) -> dict:
 
 
 def _pendientes(s: Session, ahora: datetime) -> list:
-    """Lo que falta por resolver de partidos ya empezados, y lo ya resuelto que aún no tiene cuota de cierre."""
+    """Lo que falta por resolver y lo ya resuelto que aún no tiene cuota de cierre. De las apuestas de usuarios se pregunta
+    también antes del partido, por si cambia de hora; a las recomendaciones se la actualiza cada cálculo."""
     reciente = ahora - timedelta(days=DIAS_CIERRE)
     simples = s.scalars(select(Apuesta).where(
-        Apuesta.mercado != "combo", Apuesta.inicio <= ahora,
+        Apuesta.mercado != "combo",
         Apuesta.resultado.is_(None) | (Apuesta.cuota_cierre.is_(None) & (Apuesta.inicio >= reciente))).order_by(Apuesta.id))
     combinadas = s.scalars(select(Apuesta).where(Apuesta.mercado == "combo", Apuesta.resultado.is_(None))
                            .options(selectinload(Apuesta.selecciones)).order_by(Apuesta.id))
@@ -52,7 +53,7 @@ def _pendientes(s: Session, ahora: datetime) -> list:
     selecciones = []
     for a in combinadas:
         for x in a.selecciones:
-            if x.resultado is None and x.inicio <= ahora:
+            if x.resultado is None:
                 x.apuesta = a  # para volver a ella al saber el resultado
                 selecciones.append(x)
     return [*simples, *selecciones, *recomendaciones]
@@ -61,12 +62,16 @@ def _pendientes(s: Session, ahora: datetime) -> list:
 def _cerrar_lote(s: Session, lote: list, hecho: dict) -> None:
     respuestas = servicios.llamar(servicios.NUCLEO, "POST", "/interno/liquidaciones", json=[
         {"match_id": x.partido_id, "market": x.mercado, "selection": x.seleccion, "line": x.linea,
-         "player_id": getattr(x, "jugador_id", None)} for x in lote])
+         "player_id": getattr(x, "jugador_id", None), "home": x.local, "away": x.visitante, "kickoff_utc": x.inicio.isoformat()}
+        for x in lote])
     for x, r in zip(lote, respuestas, strict=True):
         if r["error"]:
             log.warning("No se pudo liquidar %s %s (%s): %s", type(x).__name__, x.id, x.mercado, r["error"])
             continue
-        x.partido_id = r["match_id"]  # cambia si el núcleo unió dos partidos repetidos
+        # El número cambia si el núcleo unió dos partidos repetidos; la hora, si lo movieron
+        x.partido_id, x.inicio = r["match_id"], datetime.fromisoformat(r["kickoff_utc"])
+        if isinstance(x, Seleccion):
+            x.apuesta.inicio = max(otra.inicio for otra in x.apuesta.selecciones)
         if r["result"] is None:
             continue
         if isinstance(x, Seleccion):

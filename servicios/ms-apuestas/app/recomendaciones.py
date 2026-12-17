@@ -164,6 +164,8 @@ def calcular(s: Session, dia: date, candidatas: dict, ahora: datetime, idioma: s
 def del_dia(s: Session, dia: date | None, idioma: str) -> dict:
     hoy = fechas.dia_de(fechas.ahora())
     dia = dia or hoy
+    if abs((dia - hoy).days) > 3650:
+        raise ErrorApi(400, "DATO_INVALIDO", "Ese día no es válido.", "dia")
     if dia < hoy:
         return pasado(s, dia)
     # Primero se pregunta y después se abre la base: nadie espera a la red con el día bloqueado

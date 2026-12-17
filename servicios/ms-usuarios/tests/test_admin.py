@@ -58,3 +58,11 @@ def test_siempre_queda_un_admin_activo(api, admin):
 
 def test_cuenta_que_no_existe_responde_404(api, admin):
     assert api.patch("/999", json={"activo": False}, headers=admin).status_code == 404
+
+
+def test_un_fallo_inesperado_responde_500_con_el_formato_comun(api, monkeypatch):
+    from app import usuarios
+
+    monkeypatch.setattr(usuarios, "buscar_id", lambda *_: 1 / 0)
+    r = api.get("/me", headers=como(1))
+    assert (r.status_code, r.json()["error"]) == (500, "ERROR_INTERNO") and "division" not in r.text

@@ -111,8 +111,7 @@ def candidates(day: date) -> dict:
 
 
 # Referencias del CLV, de la más fiable a la menos, siempre sin margen: el cierre de las casas afiladas
-# (football-data), el último precio de Pinnacle antes del inicio (OddsPapi; `jobs.scheduler.job_closing_odds` lo baja
-# unos minutos antes de los partidos con apuestas que pasan el corte) y el cierre de bet365. football-data solo trae
+# (football-data), el último precio de Pinnacle antes del inicio (OddsPapi, si se usa) y el cierre de bet365. football-data solo trae
 # el cierre de 1X2, Más/Menos 2.5 y hándicap asiático de las ligas, y días después del partido.
 CLV_REFERENCES = (("pinnacle", "closing"), ("betfair_ex", "closing"), ("pinnacle", "live"), ("bet365", "closing"))
 

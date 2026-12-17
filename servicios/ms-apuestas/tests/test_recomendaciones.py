@@ -265,3 +265,15 @@ def test_por_que_fallo_solo_de_una_perdida(api, falsos, reloj, s):
 def test_los_dias_van_de_1_a_3650(api, falsos):
     for dias in (0, 3651, "x"):
         assert api.get(f"/historial?dias={dias}", headers=ANA).status_code == 400
+
+
+def test_numeros_y_dias_imposibles_responden_400(api, falsos, reloj):
+    assert api.get("/recomendaciones/99999999999999/fallo", headers=ANA).status_code == 400
+    for dia in ("9999-12-31", "0001-01-01"):
+        assert api.get(f"/del-dia?dia={dia}", headers=ANA).json()["campo"] == "dia"
+
+
+def test_un_fallo_inesperado_responde_500_con_el_formato_comun(api, falsos, monkeypatch):
+    monkeypatch.setattr(recomendaciones, "contador", lambda _s: 1 / 0)
+    r = api.get("/contador", headers=ANA)
+    assert (r.status_code, r.json()["error"]) == (500, "ERROR_INTERNO") and "division" not in r.text

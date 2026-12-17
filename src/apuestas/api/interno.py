@@ -31,7 +31,11 @@ async def solo_gateway(request: Request, call_next):
     recibida = request.headers.get("x-clave-interna", "")
     if request.url.path != "/health" and not (clave and hmac.compare_digest(recibida.encode(), clave.encode())):
         return error(403, "NO_INTERNO", "Este servicio solo atiende al gateway.")
-    return await call_next(request)
+    try:
+        return await call_next(request)
+    except Exception:  # noqa: BLE001 - sin esto la conexión se corta y falla también la petición de quien venga detrás
+        log.exception("Fallo en %s %s", request.method, request.url.path)
+        return error(500, "ERROR_INTERNO", "Algo falló en el servidor. Vuelve a probar en un momento.")
 
 
 async def _registrar() -> None:

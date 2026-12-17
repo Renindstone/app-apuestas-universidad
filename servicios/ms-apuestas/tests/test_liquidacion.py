@@ -42,7 +42,7 @@ def resultados(falsos):
     """`resultados[partido]`: lo que contesta el núcleo de ese partido; lo que no está, sin terminar."""
     r = {}
     falsos.respuestas["NUCLEO", "/interno/liquidaciones"] = lambda d: [
-        {"match_id": p["match_id"], "result": None, "closing": None, "error": None} | r.get(p["match_id"], {}) for p in d["json"]]
+        {"match_id": p["match_id"], "kickoff_utc": p["kickoff_utc"], "result": None, "closing": None, "error": None} | r.get(p["match_id"], {}) for p in d["json"]]
     r_falsos.append(falsos)
     return r
 
@@ -71,9 +71,25 @@ def test_liquida_y_calcula_ganancia_y_clv(resultados):
     assert (r.estado, r.resultado, r.casa_cierre, r.clv) == ("settled", "win", "pinnacle", 0.0526)  # con la anunciada, 2,0
 
 
-def test_no_pregunta_por_partidos_sin_empezar(resultados):
-    guardar(apuesta(1, AHORA + timedelta(minutes=1)), recomendacion(1, AHORA + timedelta(hours=2)))
+def test_de_las_recomendaciones_solo_pregunta_si_el_partido_empezo(resultados):
+    guardar(recomendacion(1, AHORA + timedelta(hours=2)))
     assert liquidar() == {"recomendaciones": 0, "apuestas": 0, "clv": 0} and r_falsos[-1].pedidas == []
+
+
+def test_manda_los_equipos_y_la_hora_para_no_confundir_el_partido(resultados):
+    guardar(apuesta(1))
+    liquidar()
+    (p,) = r_falsos[-1].pedidas[0][4]["json"]
+    assert (p["home"], p["away"], datetime.fromisoformat(p["kickoff_utc"])) == ("L1", "V1", JUGADO)
+
+
+def test_si_el_partido_cambia_de_hora_se_apunta_la_nueva(resultados):
+    """Se adelantó: con la hora guardada, la apuesta esperaría hasta la antigua."""
+    guardar(apuesta(1, AHORA + timedelta(days=2)), combinada(seleccion(1, inicio=AHORA + timedelta(days=2)), seleccion(2, 1)))
+    resultados[1] = {"kickoff_utc": JUGADO.isoformat(), "result": "win"}
+    liquidar()
+    simple, _ = todas(Apuesta)
+    assert (simple.inicio, simple.resultado) == (JUGADO, "win") and todas(Seleccion)[0].inicio == JUGADO
 
 
 def test_aplazado_o_cancelado_se_anula(resultados):

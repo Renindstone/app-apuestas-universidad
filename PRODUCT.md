@@ -25,17 +25,16 @@ Un modelo propio con datos gratuitos (FotMob, football-data y, opcionalmente, Od
 
 ## Operating Context
 
-- Rutina diaria: por la mañana, la apuesta del día y las apuestas con valor de Hoy (solo las de 60 % de probabilidad o más), y la pestaña «Frente a Pinnacle», que compara las cuotas de Betano con la justa de Pinnacle sin usar el modelo. Cuando sale la alineación, el veredicto de los revisores debajo de la apuesta del día («Apostar», «Dudosa» o «Mejor no»): una opinión de Claude, no un cálculo; el dueño decide con su regla de 80 % de confianza. Antes de apostar, el análisis de un partido (alineaciones, probabilidades, estadísticas, cuotas, jugadores). Después, la evaluación de una cuota vista en Betano, por formulario o con una captura de pantalla, y su registro.
-- Revisión periódica: Mis apuestas (banca, ROI, CLV), Sorpresas (equipo, jugador y once de la semana o del mes, y el radar de equipos en racha y en baja) y Datos (estado de las fuentes, sincronización y el interruptor de la IA de cada usuario).
-- También se usa desde Claude (MCP), la API REST y, si se configura, Telegram.
+- Rutina diaria: por la mañana, la apuesta del día y las apuestas con valor de Hoy (solo las de 60 % de probabilidad o más), y la pestaña «Frente a Pinnacle», que compara las cuotas de Betano con la justa de Pinnacle sin usar el modelo. Antes de apostar, el análisis de un partido (alineaciones, probabilidades, estadísticas, cuotas, jugadores). Después, la evaluación de una cuota vista en Betano, y su registro.
+- Revisión periódica: Mis apuestas (banca, ROI, CLV), Sorpresas (equipo, jugador y once de la semana o del mes, y el radar de equipos en racha y en baja) y Datos (estado de las fuentes, sincronización y qué servicios están encendidos; solo el administrador).
 - Horas en hora de Lima. Cuotas decimales. Dinero siempre en soles (S/).
-- Idioma: español o inglés, con el selector ES / EN de la cabecera (sin elegir, el del navegador). En inglés los mercados llevan los nombres de Betano en inglés (Over/Under, Both Teams To Score, Asian Handicap, Handicap (3-way)). Las explicaciones de Claude y los resúmenes de capturas quedan en el idioma en que se escribieron. El bot de Telegram y el MCP, solo en español.
+- Idioma: español o inglés, con el selector ES / EN de la cabecera (sin elegir, el del navegador). En inglés los mercados llevan los nombres de Betano en inglés (Over/Under, Both Teams To Score, Asian Handicap, Handicap (3-way)).
 
 ## Capabilities and Constraints
 
-- Páginas actuales: Hoy, Partidos (y el análisis de cada partido), Sorpresas, Evaluar cuota, Capturas (se esconde con la IA apagada), Mis apuestas y Datos.
+- Páginas actuales: Hoy, Partidos (y el análisis de cada partido), Sorpresas, Evaluar cuota, Mis apuestas, Mi cuenta, Entrar, Crear cuenta y, para el administrador, Datos y Usuarios.
 - Mercados con los nombres de Betano: Resultado, Doble oportunidad, Empate no válido, Ambos equipos marcan, Más/Menos, Hándicap (3 vías) y Hándicap asiático, más córners, tarjetas, remates, faltas y props de jugador (gol, asistencia, gol o asistencia).
-- Panel Next.js (web/) que consume la API local. Desde la propia PC la API no pide clave; desde fuera, cada usuario usa su clave.
+- Panel Next.js (web/) que solo habla con el gateway. Cada persona entra con su cuenta.
 - El dueño no programa: la IA hace todos los cambios.
 
 ## Brand Commitments

@@ -3,18 +3,20 @@
 import asyncio
 import contextlib
 import hmac
+import logging
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, Query, Request
+from fastapi import Depends, FastAPI, Header, Path, Query, Request
 from sqlalchemy.orm import Session
 
 from app import errores, eureka, mias, recomendaciones, servicios, tareas
 from app.config import ajustes
 from app.modelos import Base, Sesion, motor
 
+log = logging.getLogger("uvicorn.error")
 PUERTO = 8083
 
 
@@ -45,7 +47,11 @@ async def solo_interno(request: Request, call_next):
     if request.url.path not in ("/health", "/docs", "/openapi.json") and not hmac.compare_digest(
             recibida.encode(), ajustes.clave_interna.encode()):
         return errores.respuesta(403, "NO_INTERNO", "Este servicio solo atiende al gateway.")
-    return await call_next(request)
+    try:
+        return await call_next(request)
+    except Exception:  # noqa: BLE001 - sin esto la conexión se corta y falla también la petición de quien venga detrás
+        log.exception("Fallo en %s %s", request.method, request.url.path)
+        return errores.respuesta(500, "ERROR_INTERNO", "Algo falló en el servidor. Vuelve a probar en un momento.")
 
 
 def sesion_bd() -> Iterator[Session]:
@@ -99,7 +105,7 @@ def corte(_: Yo, s: Bd, idioma: Idioma, dias: Dias = 60) -> dict:
 
 
 @app.get("/recomendaciones/{id}/fallo")
-def por_que_fallo(id: int, _: Yo, s: Bd, idioma: Idioma) -> dict:
+def por_que_fallo(id: Annotated[int, Path(ge=1, le=2_147_483_647)], _: Yo, s: Bd, idioma: Idioma) -> dict:
     return recomendaciones.por_que_fallo(s, id, idioma)
 
 

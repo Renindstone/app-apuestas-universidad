@@ -1,7 +1,7 @@
 """Lo que el núcleo ofrece a ms-apuestas (api/interno_apuestas.py)."""
 
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 
 from apuestas.api import app as api
 from apuestas.api import interno_apuestas
+from apuestas.betting import settlement
 from apuestas.config import get_settings
 from apuestas.db import models as m
 from apuestas.ingest import dedupe
@@ -156,8 +157,8 @@ ORDEN = {"market": "ou_goals", "selection": "over", "odds": 1.9, "line": 2.5, "b
 @pytest.fixture
 def evaluador(monkeypatch):
     def evaluar(_s, _bundle, _match, market, *_):
-        if market == "raro":
-            raise ValueError("mercado desconocido")
+        if market == "player_goal":
+            raise ValueError("Jugador sin proyección para este partido")
         return None, apuesta(prob=0.61234, ev=0.16)
 
     monkeypatch.setattr(interno_apuestas, "load_bundle", lambda: "modelo")
@@ -174,15 +175,17 @@ def test_evaluar_devuelve_el_partido_y_los_numeros(s, interno, evaluador):
                                    "status": "scheduled"}
 
 
-def test_un_mercado_que_el_modelo_no_conoce_se_evalua_sin_probabilidad(s, interno, evaluador):
-    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(partido(s).id), "market": "raro"}).json()
+def test_un_jugador_sin_proyeccion_se_evalua_sin_probabilidad(s, interno, evaluador):
+    s.add(m.Player(name="Saka"))
+    s.flush()
+    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(partido(s).id), "market": "player_goal", "selection": "yes", "player": "Saka"}).json()
     assert (r["prob"], r["ev"]) == (None, None) and r["partido"]["home"] == "Arsenal"
 
 
 def test_evaluar_dice_que_partido_o_jugador_no_encuentra(s, interno, evaluador):
     r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": "999"})
     assert (r.status_code, r.json()["error"]) == (404, "NO_ENCONTRADO") and "999" in r.json()["detalle"]
-    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(partido(s).id), "player": "Nadie"})
+    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(partido(s).id), "market": "player_shots", "player": "Nadie"})
     assert r.status_code == 404 and "Nadie" in r.json()["detalle"]
 
 
@@ -263,3 +266,74 @@ def test_recomendacion_fallida_sin_previa(s, interno, monkeypatch):
     r = interno.get("/interno/recomendacion-fallida", params={"match_id": fin.id, "creada_en": "2026-12-19T12:00:00+00:00"})
     assert r.json() == {"match": "Arsenal vs Chelsea", "score": "2-1", "has_preview": False, "teams": [], "players": [], "flagged": []}
     assert interno.get("/interno/recomendacion-fallida", params={"match_id": 987654, "creada_en": "2026-12-19T12:00:00+00:00"}).status_code == 404
+
+
+# --------------------------------------------------------------------------- arreglos de la revisión
+
+
+def de(home, away, inicio=SABADO) -> dict:
+    """Los datos del partido que ms-apuestas guardó al registrar la apuesta."""
+    return {"home": home, "away": away, "kickoff_utc": inicio.isoformat()}
+
+
+def test_si_el_numero_es_ahora_de_otro_partido_no_se_liquida(s, interno):
+    """Al cargar otra copia de la base, los partidos nuevos pueden cambiar de número."""
+    otro = partido(s, status="finished", home_goals=2, away_goals=1)
+    (r,) = interno.post("/interno/liquidaciones", json=[linea(otro) | de("Roma", "Juventus")]).json()
+    assert r["result"] is None and r["error"]
+    # Comparte un equipo, pero no es el mismo partido
+    (r,) = interno.post("/interno/liquidaciones", json=[linea(otro) | de("Arsenal", "Juventus", SABADO - timedelta(days=7))]).json()
+    assert r["result"] is None and r["error"]
+
+
+def test_encuentra_el_partido_aunque_su_numero_haya_cambiado(s, interno):
+    otro, suyo = partido(s), partido(s, "Roma", "Juventus", inicio=SABADO + timedelta(days=1), status="finished", home_goals=2, away_goals=1)
+    r = interno.post("/interno/liquidaciones", json=[linea(otro) | de("Roma", "Juventus"), linea(987654) | de("Roma", "Juventus")]).json()
+    assert [(x["match_id"], x["result"], x["error"]) for x in r] == [(suyo.id, "win", None)] * 2
+    assert r[0]["kickoff_utc"] == "2026-12-20T20:00:00+00:00"
+
+
+@pytest.mark.parametrize("local, visitante, guardado", [
+    ("Spain", "Germany", ("España", "Alemania")), ("Arsenal", "Chelsea", ("Arsenal FC", "Chelsea")),
+    ("Arsenal", "Chelsea", ("Arsenal", "Un nombre muy distinto"))])  # mismo equipo a la misma hora: es ese
+def test_reconoce_el_mismo_partido_con_el_nombre_retocado(s, interno, local, visitante, guardado):
+    mt = partido(s, local, visitante, status="finished", home_goals=2, away_goals=1)
+    assert interno.post("/interno/liquidaciones", json=[linea(mt) | de(*guardado)]).json()[0]["result"] == "win"
+
+
+@pytest.mark.parametrize("cambio", [
+    {"market": "foo", "selection": "bar"}, {"market": "combo"}, {"market": "btts", "selection": "foo"}, {"market": "dc", "selection": "home"},
+    {"market": "1x2", "selection": "over"}, {"market": "ou_goles"}, {"market": "player_goal", "selection": "yes"}, {"market": "eh", "selection": "yes"}])
+def test_no_se_registra_lo_que_no_se_puede_liquidar(s, interno, evaluador, cambio):
+    ref = {"match": str(partido(s).id)}
+    r = interno.post("/interno/evaluaciones", json=ORDEN | ref | cambio)
+    assert (r.status_code, r.json()["error"]) == (400, "DATO_INVALIDO")
+    pata = {k: (ORDEN | cambio)[k] for k in ("market", "selection", "line")}
+    r = interno.post("/interno/evaluaciones/combinada", json={"total_odds": 3, "blocks": [ref | {"legs": [pata, pata]}]})
+    assert r.status_code == 400
+
+
+def test_todo_lo_que_se_acepta_se_puede_liquidar(s):
+    fin = partido(s, status="finished", home_goals=2, away_goals=1)
+    s.add_all(m.TeamMatchStats(match_id=fin.id, team_id=t, is_home=h, goals=1, shots=9, shots_on_target=4, corners=5, fouls=9, yellow_cards=2,
+                               red_cards=0, offsides=1) for t, h in ((fin.home_team_id, True), (fin.away_team_id, False)))
+    s.flush()
+    for mercado, selecciones in settlement.SELECCIONES.items():
+        for seleccion in selecciones:
+            assert settlement.settle(s, fin, mercado, seleccion, 0.5, None) is not None or mercado.startswith("player_"), (mercado, seleccion)
+
+
+def test_la_seleccion_se_guarda_normalizada(s, interno, evaluador):
+    r = interno.post("/interno/evaluaciones", json=ORDEN | {"match": str(partido(s).id), "market": "1X2", "selection": "Local", "line": None}).json()
+    assert (r["market"], r["selection"]) == ("1x2", "home")
+
+
+def test_un_dia_imposible_responde_400(interno):
+    for dia in ("9999-12-31", "0001-01-01"):
+        assert interno.get("/interno/candidatas", params={"dia": dia}).status_code == 400
+
+
+def test_un_fallo_inesperado_responde_500_con_el_formato_comun(interno, monkeypatch):
+    monkeypatch.setattr(picks, "candidates", lambda _d: 1 / 0)
+    r = interno.get("/interno/candidatas?dia=2026-12-19")
+    assert (r.status_code, r.json()["error"]) == (500, "ERROR_INTERNO") and "division" not in r.text

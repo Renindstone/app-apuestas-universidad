@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "apuestas"
 version = "0.11.0"
-description = "Un modelo de apuestas de fútbol que te dice cuándo no apostar: analiza diferentes ligas (se irán añadiendo más), con panel web y servidor MCP."
+description = "Un modelo de apuestas de fútbol que te dice cuándo no apostar: analiza diferentes ligas (se irán añadiendo más), con panel web."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -22,7 +22,6 @@ dependencies = [
     "pandas>=2.2",
     "scikit-learn>=1.5",
     "fastapi>=0.115",
-    "python-multipart>=0.0.9",  # subida de capturas
     "uvicorn[standard]>=0.30",
     "typer>=0.12",
     "rich>=13",

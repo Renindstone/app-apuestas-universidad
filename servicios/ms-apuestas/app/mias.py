@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -20,29 +20,38 @@ MAX_SELECCIONES = 20
 Cuota = Annotated[float, Field(gt=1, le=10_000, allow_inf_nan=False)]
 Importe = Annotated[float, Field(gt=0, le=1_000_000_000, allow_inf_nan=False)]
 Linea = Annotated[float, Field(ge=-500, le=500, allow_inf_nan=False)]
-Corto = Annotated[str, Field(min_length=1, max_length=24)]
+
+
+def _sin_nulos(texto: str) -> str:
+    if "\x00" in texto:  # PostgreSQL no los admite
+        raise ValueError("carácter no válido")
+    return texto
+
+
+Texto = Annotated[str, AfterValidator(_sin_nulos)]
+Corto = Annotated[Texto, Field(min_length=1, max_length=24)]
 
 
 class PataEntrada(BaseModel):
     market: Corto
-    selection: str = Field(min_length=1, max_length=40)
+    selection: Texto = Field(min_length=1, max_length=40)
     line: Linea | None = None
-    player: str | None = Field(None, max_length=80)
+    player: Texto | None = Field(None, max_length=80)
     odds: Cuota | None = None
 
 
 class ApuestaEntrada(PataEntrada):
-    match: str = Field(min_length=1, max_length=120)
+    match: Texto = Field(min_length=1, max_length=120)
     odds: Cuota
     stake: Importe
     bookmaker: Corto = "betano"
-    notes: str | None = Field(None, max_length=1000)
+    notes: Texto | None = Field(None, max_length=1000)
 
 
 class BloqueEntrada(BaseModel):
     """Las selecciones de un mismo partido."""
 
-    match: str = Field(min_length=1, max_length=120)
+    match: Texto = Field(min_length=1, max_length=120)
     odds: Cuota | None = None  # la del Bet Builder, si se conoce
     legs: list[PataEntrada]
 
@@ -52,7 +61,7 @@ class CombinadaEntrada(BaseModel):
     total_odds: Cuota
     stake: Importe
     bookmaker: Corto = "betano"
-    notes: str | None = Field(None, max_length=1000)
+    notes: Texto | None = Field(None, max_length=1000)
 
 
 def _exigir_linea(pata: PataEntrada) -> None:
@@ -69,7 +78,7 @@ def _copia(p: dict) -> dict:
 def registrar(s: Session, usuario_id: int, e: ApuestaEntrada, idioma: str) -> dict:
     _exigir_linea(e)
     v = servicios.llamar(servicios.NUCLEO, "POST", "/interno/evaluaciones", idioma=idioma, json=e.model_dump(exclude={"stake", "notes"}))
-    a = Apuesta(usuario_id=usuario_id, **_copia(v["partido"]), casa=e.bookmaker, mercado=e.market, seleccion=e.selection, linea=e.line,
+    a = Apuesta(usuario_id=usuario_id, **_copia(v["partido"]), casa=e.bookmaker, mercado=v["market"], seleccion=v["selection"], linea=e.line,
                 jugador_id=v["player_id"], jugador=v["player"], cuota=e.odds, importe=e.stake, probabilidad=v["prob"], notas=e.notes)
     return _guardar(s, a, v["ev"], idioma)
 

@@ -30,9 +30,11 @@
 
 ## Detalles menores por resolver
 
-De la revisión independiente del plan 1; los demás fallos que encontró están corregidos.
+De las revisiones independientes de los planes 1 y 2; los demás fallos que encontraron están corregidos.
 
-- Los errores de cuentas y del gateway salen en español aunque el panel esté en inglés.
+- Los errores de cuentas, de apuestas y del gateway, y «Combinada de 2 selecciones», salen en español aunque el panel esté en inglés.
+- «Mis apuestas» deja una transacción abierta mientras pregunta la banca. Si ms-usuarios se cuelga (no si se apaga), espera 25 segundos.
+- No se puede borrar ni corregir una apuesta registrada. El programa principal tampoco lo permite.
 - **De la descarga, para la etapa 3:** BSD manda suplentes sin identificador y el núcleo los une en un solo jugador; un partido con dos corta la descarga. En el programa principal está corregido (commit `b73ca87`); aquí no, y solo se nota si hay clave de BSD en el `.env`.
 - `web/.env.example` viene del programa principal y apunta a su API (`127.0.0.1:8000`). Aquí el panel se construye con Docker y no lo usa.
 

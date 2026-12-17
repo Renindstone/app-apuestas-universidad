@@ -22,6 +22,25 @@ Por el gateway, cada ruta lleva delante `/api/apuestas`. Todas piden sesión.
 
 Los JSON usan los nombres en inglés que el panel ya tenía. `bankroll` es `null` si ms-usuarios no responde: lo demás sigue funcionando.
 
+### Mercados que se pueden registrar
+
+El núcleo rechaza con 400 lo que no sabría liquidar. Acepta también «local», «empate», «visitante», «más», «menos» y «sí».
+
+| `market` | `selection` | Línea |
+|---|---|---|
+| `1x2`, `1x2_<dato>` | `home`, `draw`, `away` | No |
+| `dc` | `1x`, `x2`, `12` | No |
+| `dnb` | `home`, `away` | No |
+| `btts` | `yes`, `no` | No |
+| `ah`, `ah_<dato>` (hándicap asiático) | `home`, `away` | Sí |
+| `eh` (hándicap de 3 vías; la línea es la del local) | `home`, `draw`, `away` | Sí |
+| `ou_goals`, `ou_<dato>`, y con `_home` o `_away` para un solo equipo | `over`, `under` | Sí |
+| `player_shots`, `player_sot`, `player_fouls` | `over`, `under` | 0,5 si falta |
+| `player_goal`, `player_assist`, `player_goal_assist` | `yes`, `no`, `over`, `under` | 0,5 si falta |
+| `player_card` | `yes`, `no` | No |
+
+`<dato>` es `shots`, `sot`, `corners`, `cards`, `fouls` u `offsides`. Los de jugador necesitan `player`.
+
 ## El corte
 
 Lo que tiene que cumplir una cuota para poder ser la apuesta del día. Está escrito una sola vez, en `x-corte` de `infra/docker-compose.yml`, porque el núcleo también lo usa en «Evaluar cuota».
@@ -51,7 +70,7 @@ Entre las que lo pasan gana la de más **valor × confianza**. Si no pasa ningun
 
 | Tarea | Cuándo (hora de Lima) |
 |---|---|
-| Elegir la apuesta del día | 09:00, y al arrancar si ya pasaron |
+| Elegir la apuesta del día | 09:00, y al arrancar si ya pasaron. Si el núcleo no responde, se reintenta cada 10 minutos |
 | Volver a mirar, por si cambian las alineaciones | Cada 10 minutos, si un partido de hoy empieza en menos de 80 |
 | Liquidar | A y 20, y a y 50 de cada hora |
 
@@ -73,7 +92,7 @@ Si el núcleo está apagado, se siguen viendo las apuestas, el rendimiento y los
 - `apuesta`: lo que registró cada usuario. En una combinada, el partido es el que termina último.
 - `seleccion`: cada parte de una combinada.
 
-Guardan el número del usuario y del partido sin clave foránea, porque son de otros servicios, y una copia del nombre de los equipos, la liga y la fecha.
+Guardan el número del usuario y del partido sin clave foránea, porque son de otros servicios, y una copia del nombre de los equipos, la liga y la fecha. Al liquidar se mandan también los equipos y la hora: si el núcleo se recargó con otra copia y ese número es ahora de otro partido, lo busca por ellos.
 
 ## Errores
 
@@ -85,6 +104,7 @@ Guardan el número del usuario y del partido sin clave foránea, porque son de o
 | 401 | `NO_AUTORIZADO` |
 | 403 | `NO_INTERNO` |
 | 404 | `NO_ENCONTRADO` |
+| 500 | `ERROR_INTERNO` |
 | 503 | `SERVICIO_NO_DISPONIBLE`; el detalle dice cuál |
 
 ## El código

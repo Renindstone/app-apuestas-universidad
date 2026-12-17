@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pone en el núcleo una copia de la base del programa principal y reentrena el modelo. REEMPLAZA todo lo que el núcleo
-# tenga. Las cuentas y las apuestas no se tocan: están en ms-usuarios y ms-apuestas. Las apuestas guardan el número de cada
-# partido, así que la copia tiene que ser del mismo programa que la anterior.
+# tenga. Las cuentas y las apuestas no se tocan: están en ms-usuarios y ms-apuestas. Si el número de
+# un partido cambia con la copia nueva, sus apuestas lo encuentran por los equipos y la fecha.
 # Si la copia no sirve, no toca nada: la carga en una base nueva y solo al final cambia una por otra.
 # No copia usuarios, apuestas de personas, capturas ni textos de agentes; esas tablas se quitan al arrancar el núcleo.
 #   pg_dump -Fc -f var/nucleo.dump <dirección de la base del programa principal>

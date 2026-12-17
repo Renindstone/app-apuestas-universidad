@@ -23,7 +23,7 @@ El dueño no nombra skills: elige tú según la tarea y dilo en una línea («Us
 | API (`src/apuestas/api/`) | `ecc:fastapi-patterns` |
 | Base de datos o migración de Alembic | `ecc:database-migrations` y `ecc:postgres-patterns` (antes, `pg_dump` a `var/backups/`, regla 4) |
 | Aspecto del panel (`web/`): colores, fuentes, componentes, celular | `disenio-panel` |
-| Arrancar el panel, capturas o comprobar que un cambio se ve bien | `run-app-apuestas` |
+| Comprobar que un cambio del panel se ve bien | Ninguna: ábrelo en http://localhost:8090. `run-app-apuestas` es del programa principal y usa sus puertos: **no la uses aquí** |
 | Revisar código antes de subirlo (cambios grandes) | `ecc:python-review` en `src/`, `ecc:react-review` en `web/` |
 | Claves, `is_local`, datos personales o algo que se publica | `ecc:security-review` (reglas 1 y 8) |
 | Modelo estadístico | Sin skill: `apuestas backtest` y cifras en `docs/modelos.md` (regla 5) |

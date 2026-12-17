@@ -23,7 +23,7 @@ COMBINADA = {"total_odds": 6.0, "stake": 5, "bookmaker": "bet365", "blocks": [
 @pytest.fixture
 def nucleo(falsos):
     falsos.respuestas["NUCLEO", "/interno/evaluaciones"] = lambda d: {
-        "partido": partido(int(d["json"]["match"])), "player_id": None, "player": None, "prob": 0.5512, "ev": 0.0473}
+        "market": d["json"]["market"], "selection": d["json"]["selection"], "partido": partido(int(d["json"]["match"])), "player_id": None, "player": None, "prob": 0.5512, "ev": 0.0473}
 
     def combinada(d):
         patas, inicio = [], {"7": "2026-12-19T20:00:00+00:00", "8": "2026-12-20T20:00:00+00:00"}
@@ -95,7 +95,7 @@ def test_partido_que_no_existe_responde_404_y_no_guarda_nada(api, nucleo):
 
 
 def test_sin_probabilidad_del_modelo_se_registra_igual(api, nucleo):
-    nucleo.respuestas["NUCLEO", "/interno/evaluaciones"] = {"partido": partido(), "player_id": 9, "player": "Saka", "prob": None, "ev": None}
+    nucleo.respuestas["NUCLEO", "/interno/evaluaciones"] = {"market": "player_goal", "selection": "yes", "partido": partido(), "player_id": 9, "player": "Saka", "prob": None, "ev": None}
     r = api.post("/mias", json=APUESTA | {"market": "player_goal", "selection": "yes", "line": None, "player": "saka"}, headers=ANA)
     assert (r.status_code, r.json()["model_prob"], r.json()["ev"]) == (201, None, None)
 
@@ -158,3 +158,16 @@ def test_pendientes_y_limite(api, nucleo):
     with Sesion.begin() as s:
         s.scalars(select(Apuesta)).first().resultado = "win"
     assert [len(api.get(f"/mias{q}", headers=ANA).json()) for q in ("", "?pendientes=true", "?limite=1")] == [3, 2, 1]
+
+
+def test_guarda_el_mercado_y_la_seleccion_como_los_entiende_el_nucleo(api, nucleo):
+    nucleo.respuestas["NUCLEO", "/interno/evaluaciones"] = {"market": "1x2", "selection": "home", "partido": partido(), "player_id": None,
+                                                            "player": None, "prob": 0.5, "ev": 0.05}
+    r = api.post("/mias", json=APUESTA | {"market": "1X2", "selection": "Local", "line": None}, headers=ANA)
+    assert (r.json()["market"], r.json()["selection"]) == ("1x2", "home")
+
+
+def test_un_caracter_nulo_responde_400(api, nucleo):
+    for campo in ("notes", "match", "bookmaker"):
+        r = api.post("/mias", json=APUESTA | {campo: "a\x00b"}, headers=ANA)
+        assert (r.status_code, r.json()["campo"]) == (400, campo)

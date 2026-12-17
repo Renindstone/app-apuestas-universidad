@@ -15,6 +15,16 @@ PLAYER_COLUMNS = {"player_shots": ("shots",), "player_sot": ("shots_on_target",)
                   "player_card": ("yellow_cards",)}
 YES = ("yes", "si", "sí")
 
+# Todo lo que `settle` sabe resolver: mercado -> selecciones. Lo demás no se puede registrar
+_OTRAS = [f"_{e}" for e in STAT_COLUMNS if e != "goals"]
+SELECCIONES: dict[str, tuple[str, ...]] = {
+    **{f"1x2{e}": ("home", "draw", "away") for e in ("", *_OTRAS)}, **{f"ah{e}": ("home", "away") for e in ("", *_OTRAS)},
+    "eh": ("home", "draw", "away"), "dc": ("1x", "x2", "12"), "dnb": ("home", "away"), "btts": ("yes", "no"),
+    **{f"ou_{e}{lado}": ("over", "under") for e in STAT_COLUMNS for lado in ("", "_home", "_away")},
+    **dict.fromkeys(("player_shots", "player_sot", "player_fouls"), ("over", "under")),
+    **dict.fromkeys(("player_goal", "player_assist", "player_goal_assist"), ("yes", "no", "over", "under")), "player_card": ("yes", "no"),
+}
+
 
 def _team_value(st: m.TeamMatchStats | None, stat: str) -> int | None:
     if st is None:

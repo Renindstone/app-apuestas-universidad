@@ -43,7 +43,7 @@ Con la base recién creada no hay partidos ni modelo, y la portada dice que no e
   infra/cargar-nucleo.sh var/nucleo.dump
   ```
 
-  **Reemplaza todo lo que tenga el núcleo.** Las cuentas y las apuestas se conservan, porque son de otros servicios. Guardan el número de cada partido, así que usa siempre copias del mismo programa.
+  **Reemplaza todo lo que tenga el núcleo.** Las cuentas y las apuestas se conservan, porque son de otros servicios. Al liquidar, cada apuesta busca su partido por los equipos y la fecha si su número cambió.
 
 ## Comprobarlo, mirarlo y apagarlo
 

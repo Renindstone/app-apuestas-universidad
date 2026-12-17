@@ -51,6 +51,7 @@ Los únicos los garantiza la base de datos con un índice: si llegan dos registr
 | 404 | `NO_ENCONTRADO` |
 | 409 | `USUARIO_DUPLICADO`, `ADMIN_PROTEGIDO` |
 | 429 | `DEMASIADOS_INTENTOS` |
+| 500 | `ERROR_INTERNO` |
 
 ## El código
 
