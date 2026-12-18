@@ -15,7 +15,7 @@
 | 1. Usuarios y gateway | Terminada |
 | 2. Apuestas | Terminada |
 | 3. Carga de datos | Terminada |
-| 4. Cierre | Terminada. Hecho el guion, para los 10 minutos que tiene el dueño. Le piden un informe: está escrito en un documento suyo, fuera del repositorio. Falta que rellene la portada |
+| 4. Cierre | Terminada. Hecho el guion, para los 10 minutos que tiene el dueño. Le piden un informe: está escrito con el formato de la UNU, en un Word suyo fuera del repositorio. Falta que ponga la fecha |
 
 ## Qué conviene saber
 
@@ -29,7 +29,7 @@
 - **Las tablas de los tres microservicios se crean solas, pero no cambian solas:** si una tabla con datos necesita una columna nueva, hará falta Alembic.
 - **Copias de las bases**, solo en la PC del dueño, en `var/backups/`: `nucleo-antes-sin-apuestas.dump`, `nucleo-antes-sin-descargas.dump`, y `usuarios-` y `apuestas-antes-borrar-pruebas.dump`.
 - **Solo existe la cuenta `admin`** desde el 17-12-2026: se borraron las de prueba con permiso del dueño. `infra/probar.sh` deja una cuenta `prueba…` desactivada y su apuesta cada vez; si ensucian «Usuarios», pide permiso antes de borrarlas.
-- **La rama por defecto del repositorio en GitHub es la entrega anterior** (`universidad/microservicios`). Para bajar esta: `git clone -b universidad/tres-microservicios …`.
+- **Esta es la rama por defecto del repositorio en GitHub** desde el 18-12-2026 (lo pidió el dueño). Antes lo era la entrega anterior, `universidad/microservicios`, que sigue ahí sin cambios.
 - **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta. El menú del panel no cambia con el rol nuevo hasta volver a entrar.
 - **Entrar y Crear cuenta van centradas** y comparten el mismo ancho (`web/src/components/cuenta/Entrar.tsx`): si cambia una, cambia la otra.
 - **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
@@ -69,6 +69,6 @@ De las revisiones independientes de los planes 1, 2 y 3; los demás fallos que e
 
 ## Siguiente paso
 
-El dueño rellena la portada del informe (curso, docente, integrantes y fecha) y ensaya la demostración una vez.
+El dueño revisa la portada del informe, le pone la fecha y ensaya la demostración una vez.
 
 Si cambia el panel, hay que repetir las capturas de `docs/universidad/capturas/`, y también las del informe. Se hicieron con un navegador sin ventana (`playwright-core`, que ya está en `web/`) a 1280 × 860, con una cuenta `ana.demo` de banca 500 creada para eso, siguiendo los pasos del guion. Los programas que las tomaron están en `.superpowers/` de la PC del dueño (`capturas.sh`), que no se sube.
