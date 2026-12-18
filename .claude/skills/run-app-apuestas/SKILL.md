@@ -1,9 +1,11 @@
 ---
 name: run-app-apuestas
-description: Arrancar, comprobar y manejar el panel web de App Apuestas (Next.js en :3000 + API FastAPI en :8000), sacar capturas de pantalla de sus páginas (escritorio y celular, tema claro y oscuro) y auditar diseño y usabilidad (contraste, tamaños de texto, objetivos táctiles, desbordes, errores de consola). Úsala para run, start, screenshot, test o revisar visualmente el panel.
+description: NO USAR EN ESTA RAMA. Es del programa principal (puertos 3000 y 8000, systemd); aquí el panel se abre en http://localhost:8090 como dice AGENTS.md. Describe cómo arrancar, comprobar y manejar el panel web de App Apuestas (Next.js en :3000 + API FastAPI en :8000), sacar capturas de pantalla de sus páginas (escritorio y celular, tema claro y oscuro) y auditar diseño y usabilidad (contraste, tamaños de texto, objetivos táctiles, desbordes, errores de consola).
 ---
 
 # Run: panel de App Apuestas
+
+> **Heredada del programa principal: no la uses en esta rama.** Arrancaría o tocaría los servicios de los puertos 3000 y 8000, que son de `Popepo-Bet`. Aquí, sigue «Comandos» de [AGENTS.md](../../../AGENTS.md).
 
 El panel (`web/`, Next.js) y la API (`src/apuestas`, FastAPI) corren como servicios systemd de usuario. Un agente los
 maneja con **`.claude/skills/run-app-apuestas/driver.mjs`**: abre las páginas en Brave o Chromium sin ventana mediante

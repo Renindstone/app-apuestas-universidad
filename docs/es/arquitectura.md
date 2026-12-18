@@ -1,3 +1,5 @@
+> **Heredado del programa principal: lo describe entero.** En esta rama, las descargas, los usuarios y las apuestas son de los microservicios. El proyecto universitario está en [AGENTS.md](../../AGENTS.md) y [docs/universidad/estado.md](../../docs/universidad/estado.md).
+
 # Arquitectura
 
 [English](../arquitectura.md) · **Español**

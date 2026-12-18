@@ -1,3 +1,5 @@
+> **Heredado del programa principal: lo describe entero.** En esta rama descarga ms-carga-datos, y no se usan FotMob, OddsPapi ni Understat. El proyecto universitario está en [AGENTS.md](../../AGENTS.md) y [docs/universidad/estado.md](../../docs/universidad/estado.md).
+
 # Fuentes de datos (todas gratis)
 
 [English](../fuentes.md) · **Español**

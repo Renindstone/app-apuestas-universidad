@@ -1,6 +1,6 @@
 # Plan 1: contenedores, Eureka, Usuarios y gateway
 
-> **Para agentes:** usa `superpowers:executing-plans` (o `superpowers:subagent-driven-development`) para seguirlo tarea por tarea. Las casillas marcan el avance.
+> **Terminado el 17-12-2026. Es historial: no lo ejecutes.** Cómo está hoy cada cosa lo dicen [estado.md](estado.md) y el README de cada servicio.
 
 **Objetivo:** que cualquiera pueda crear una cuenta, entrar y usar el programa actual a través de un gateway con JWT, todo con un comando de Docker.
 
@@ -8,7 +8,7 @@
 
 **Tecnologías:** Python 3.14, FastAPI, SQLAlchemy, PyJWT, bcrypt, httpx, py-eureka-client, PostgreSQL 19, Spring Cloud Eureka, Next.js 16, Docker Compose.
 
-**Diseño:** [diseno.md](diseno.md). Cubre las etapas 0 y 1. Apuestas y Carga de datos tendrán su propio plan.
+**Diseño:** [diseno.md](diseno.md). Cubre las etapas 0 y 1. Apuestas es el [plan 2](plan-2-apuestas.md) y Carga de datos, el [plan 3](plan-3-carga-de-datos.md).
 
 ## Reglas para todas las tareas
 

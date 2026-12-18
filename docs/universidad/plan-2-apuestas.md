@@ -1,6 +1,6 @@
 # Plan 2: microservicio de Apuestas
 
-> **Para agentes:** usa `superpowers:executing-plans` (o `superpowers:subagent-driven-development`) para seguirlo tarea por tarea. Las casillas marcan el avance.
+> **Terminado el 17-12-2026. Es historial: no lo ejecutes.** Cómo está hoy cada cosa lo dicen [estado.md](estado.md) y el README de cada servicio.
 
 **Estado:** aprobado por el dueño el 16-12-2026, con las decisiones de la tabla. Terminado.
 

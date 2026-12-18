@@ -1,3 +1,5 @@
+> **Inherited from the main program: it describes it whole.** In this branch, ms-carga-datos does the downloads and FotMob, OddsPapi and Understat are not used. For the university project, see [AGENTS.md](../AGENTS.md) and [docs/universidad/estado.md](../docs/universidad/estado.md) (in Spanish).
+
 # Data sources (all free)
 
 **English** · [Español](es/fuentes.md)

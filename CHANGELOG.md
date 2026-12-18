@@ -1,3 +1,5 @@
+> **Heredado del programa principal: no describe esta rama.** El proyecto universitario está en [AGENTS.md](AGENTS.md) y [docs/universidad/estado.md](docs/universidad/estado.md).
+
 # Changelog
 
 All notable changes to Popepo-Bet. A new version is cut when a big change lands (a new league or competition, a model change justified with the backtest, a new dashboard page or a new way to install or use it); small fixes go under **Unreleased** until then. Dates are day-month-year, as in the rest of the documentation. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the numbers follow [Semantic Versioning](https://semver.org/) (still 0.x: anything can change).

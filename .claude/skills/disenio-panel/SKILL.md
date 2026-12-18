@@ -5,6 +5,8 @@ description: Mejorar o revisar el diseño del panel web de App Apuestas (web/) -
 
 # Diseño del panel
 
+> **En esta rama** valen la paleta, la tipografía, las formas y las reglas de uso. No valen los comandos: ni `driver.mjs` (`run-app-apuestas`) ni `systemctl`. El panel se abre en http://localhost:8090 y pide iniciar sesión; cómo verlo mientras lo cambias, en «Comandos» de [AGENTS.md](../../../AGENTS.md). La captura de cuotas, la mesa de apostadores y las notas de Claude ya no existen.
+
 Cómo cambiar el aspecto del panel sin perder su identidad, y cómo **comprobar** cada cambio con capturas y una
 auditoría automática. Rutas relativas a la raíz del repositorio. Antes de tocar `web/` lee `web/AGENTS.md`
 (Next.js 16) y la skill `run-app-apuestas` (arranque y driver).

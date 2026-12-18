@@ -19,14 +19,14 @@ El dueño no nombra skills: elige tú según la tarea y dilo en una línea («Us
 | Idea nueva o pedido que aún no está definido | `superpowers:brainstorming` |
 | Trabajo largo (varios archivos o varios pasos) | `superpowers:writing-plans` y después `superpowers:executing-plans` |
 | Algo falla o da un resultado raro | `superpowers:systematic-debugging` |
-| Lógica nueva en `src/` | `superpowers:test-driven-development` |
-| API (`src/apuestas/api/`) | `ecc:fastapi-patterns` |
-| Base de datos o migración de Alembic | `ecc:database-migrations` y `ecc:postgres-patterns` (antes, `pg_dump` a `var/backups/`, regla 4) |
-| Aspecto del panel (`web/`): colores, fuentes, componentes, celular | `disenio-panel` |
-| Comprobar que un cambio del panel se ve bien | Ninguna: ábrelo en http://localhost:8090. `run-app-apuestas` es del programa principal y usa sus puertos: **no la uses aquí** |
-| Revisar código antes de subirlo (cambios grandes) | `ecc:python-review` en `src/`, `ecc:react-review` en `web/` |
-| Claves, `is_local`, datos personales o algo que se publica | `ecc:security-review` (reglas 1 y 8) |
-| Modelo estadístico | Sin skill: `apuestas backtest` y cifras en `docs/modelos.md` (regla 5) |
+| Lógica nueva en `servicios/` o en `src/` | `superpowers:test-driven-development` |
+| API (`servicios/*/app/main.py` o `src/apuestas/api/`) | `ecc:fastapi-patterns` |
+| Base de datos | `ecc:postgres-patterns`. Alembic solo lo usa el núcleo: `ecc:database-migrations`. Antes de borrar o cambiar datos, `pg_dump` a `var/backups/` |
+| Aspecto del panel (`web/`): colores, fuentes, componentes, celular | `disenio-panel`, con los cambios que dice su aviso del principio |
+| Comprobar que un cambio del panel se ve bien | Ninguna: ábrelo en http://localhost:8090 (cómo, en «Comandos» de `AGENTS.md`). `run-app-apuestas` es del programa principal y usa sus puertos: **no la uses aquí** |
+| Revisar código antes de subirlo (cambios grandes) | `ecc:python-review` en `servicios/` y `src/`, `ecc:react-review` en `web/` |
+| Claves, JWT, permisos, datos personales o algo que se publica | `ecc:security-review` (reglas 5, 6 y 7 de `AGENTS.md`) |
+| Modelo estadístico | Sin skill, y solo si el dueño lo pide: `apuestas backtest`, con las cifras de antes y después en `docs/es/modelos.md` |
 | Antes de decir que algo está hecho | `superpowers:verification-before-completion` |
 
 ## graphify

@@ -1,3 +1,5 @@
+> **Heredado del programa principal: no describe esta rama.** El proyecto universitario está en [AGENTS.md](../../AGENTS.md) y [docs/universidad/estado.md](../../docs/universidad/estado.md).
+
 # Ficha de traspaso
 
 [English](../traspaso.md) · **Español**

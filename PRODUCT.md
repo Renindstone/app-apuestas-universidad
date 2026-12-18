@@ -9,7 +9,7 @@ web
 ## Users
 
 - **El dueño**: apostador de fútbol en Perú que apuesta en Betano y bet365. Usa el panel sobre todo **en la PC**, con calma, analizando los partidos antes de apostar. Conoce bien las reglas de su casa y los nombres de mercado de Betano.
-- **Algunos conocidos**: gente de confianza con su propia clave de acceso, que sabe de apuestas pero no conoce el modelo por dentro. Cada uno ve sus propias apuestas y su rendimiento.
+- **Algunos conocidos**: gente de confianza con su propia cuenta, que sabe de apuestas pero no conoce el modelo por dentro. Cada uno ve sus propias apuestas y su rendimiento.
 - **Quien encuentre el repositorio**: el código es público (licencia MIT) y cada persona lo instala en su propia PC. El panel está en español e inglés para que el proyecto llegue también a quien habla inglés (ADR 0007).
 - No hay un servicio alojado para el público. La monetización con anuncios es una idea a futuro, no una decisión.
 
@@ -21,7 +21,7 @@ El éxito es decidir mejor qué apostar y qué no, con números honestos: "no ap
 
 ## Positioning
 
-Un modelo propio con datos gratuitos (FotMob, football-data y, opcionalmente, OddsPapi) que dice la probabilidad, la cuota justa y el valor esperado de cada mercado, incluidos córners, tarjetas, remates y props de jugador. Además reconoce con honestidad dónde no le gana a la casa: el backtest muestra que no supera a bet365 en 1X2, goles ni hándicap asiático.
+Un modelo propio con datos gratuitos (football-data y BSD) que dice la probabilidad, la cuota justa y el valor esperado de cada mercado, incluidos córners, tarjetas, remates y props de jugador. Además reconoce con honestidad dónde no le gana a la casa: el backtest muestra que no supera a bet365 en 1X2, goles ni hándicap asiático.
 
 ## Operating Context
 
@@ -45,7 +45,7 @@ Un modelo propio con datos gratuitos (FotMob, football-data y, opcionalmente, Od
 
 ## Evidence on Hand
 
-- Datos reales del modelo y de la base de datos: partidos, probabilidades, cuotas de Betano y Pinnacle, alineaciones de FotMob, escudos de los equipos, el historial de la apuesta del día y de las que pasan el corte, y el resumen semanal.
+- Datos reales del modelo y de la base de datos: partidos, probabilidades, cuotas de Betano y Pinnacle, alineaciones de BSD, escudos de los equipos, el historial de la apuesta del día y de las que pasan el corte, y el resumen semanal.
 - No hay testimonios, usuarios externos, cifras de negocio ni resultados que prometan ganancias, y no se deben inventar.
 
 ## Product Principles

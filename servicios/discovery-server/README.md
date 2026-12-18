@@ -1,44 +1,32 @@
-# discovery-server (Eureka) · Renzo (Integrante 3) · puerto 8761
+# Eureka (`discovery-server`) · puerto 8761
 
-**Responsabilidad:** registro y descubrimiento de servicios. Cada microservicio se registra al arrancar con su nombre (`spring.application.name`). Feign y el gateway lo encuentran por ese nombre (`lb://ms-catalogo`), sin IPs fijas.
+El registro de servicios. Cada servicio se apunta aquí al arrancar, y los demás lo encuentran por su nombre, sin direcciones fijas. Es la única pieza en Java: se reutilizó de la entrega anterior (rama `universidad/microservicios`) y se compila dentro de Docker, así que no hace falta instalar Java.
 
-## Spring Initializr
+No tiene base de datos ni reglas de negocio. Su página, http://localhost:8761, enseña quién está encendido.
 
-- Dependencias: **Eureka Server**.
-- Clase principal con `@EnableEurekaServer`.
+## Quién se registra
 
-## Configuración clave (`application.yml`)
+| Nombre en Eureka | Pieza |
+|---|---|
+| `GATEWAY` | API gateway |
+| `MS-USUARIOS`, `MS-APUESTAS`, `MS-CARGA-DATOS` | Los tres microservicios |
+| `NUCLEO` | El resto del programa |
+
+Con todo encendido son cinco. El panel no se registra: habla solo con el gateway.
+
+Los servicios están en Python y usan la librería `py-eureka-client` (`app/eureka.py` en cada uno; en el núcleo, `src/apuestas/api/interno.py`). La dirección les llega en `EUREKA_URL`, que pone `infra/docker-compose.yml`.
+
+## Configuración (`application.yml`)
 
 | Propiedad | Valor | Por qué |
 |---|---|---|
-| `server.port` | 8761 | Puerto estándar de Eureka |
-| `spring.application.name` | discovery-server | |
-| `eureka.client.register-with-eureka` | false | El servidor no se registra a sí mismo |
-| `eureka.client.fetch-registry` | false | |
+| `register-with-eureka`, `fetch-registry` | false | Es el único Eureka: no se registra a sí mismo |
+| `enable-self-preservation` | false | Un servicio apagado desaparece enseguida. Por eso la página muestra en rojo «THE SELF PRESERVATION MODE IS TURNED OFF»: es normal |
+| `eviction-interval-timer-in-ms` | 5000 | Revisa cada 5 segundos quién dejó de avisar |
+| `use-read-only-response-cache` | false | Los cambios se ven al momento, sin una copia de 30 segundos |
 
-## En los demás servicios
+Cada servicio avisa cada 5 segundos y se da por caído a los 10. Si Eureka se cae, los demás siguen con las últimas direcciones que conocían.
 
-Agregar la dependencia **Eureka Discovery Client** y esta propiedad:
+## Tecnología
 
-```yaml
-eureka:
-  client:
-    service-url:
-      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
-```
-
-`EUREKA_URL` se sobrescribe en Docker con `http://discovery-server:8761/eureka`.
-
-## Reglas de negocio
-
-No tiene reglas de negocio propias: solo registra y localiza servicios. Las reglas generales están en la [sección 4.5 de la documentación](../../../docs/Documentacion.md#45-reglas-de-negocio).
-
-## Tareas
-
-- [x] Proyecto creado y arrancando en 8761 (Spring Boot 4.1.2 y Spring Cloud 2025.1.4).
-- [ ] Panel en http://localhost:8761 que muestra los otros 8 servicios registrados (el gateway y los 7 de negocio).
-- [x] Dockerfile.
-
-En desarrollo, `enable-self-preservation` está apagado para que el panel no muestre servicios que ya se apagaron (los quita a los pocos segundos).
-
-**Hecho cuando:** los 8 servicios aparecen con estado UP en el panel.
+Spring Boot 4.1.2, Spring Cloud 2025.1.4 y Java 21. Para cambiarlo: `docker compose -f infra/docker-compose.yml --env-file .env up -d --build --wait eureka`.

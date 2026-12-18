@@ -1,3 +1,5 @@
+> **Inherited from the main program: this does not describe this branch.** For the university project, see [AGENTS.md](../AGENTS.md) and [docs/universidad/estado.md](../docs/universidad/estado.md) (in Spanish).
+
 # Project status
 
 **English** · [Español](es/estado.md)

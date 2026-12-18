@@ -1,8 +1,10 @@
 # Estado del proyecto universitario
 
-Última actualización: 17-12-2026. Actualízalo al terminar cada cambio.
+Última actualización: 18-12-2026. Actualízalo al terminar cada cambio.
 
 ## Dónde estamos
+
+**La migración está terminada: no queda nada por programar.** Lo que sigue son mejoras, y solo si el dueño las pide.
 
 **Funcionan los tres microservicios: Usuarios, Apuestas y Carga de datos**, con el gateway, Eureka, el núcleo y el panel. Son el [plan 1](plan-1-usuarios-y-gateway.md), el [plan 2](plan-2-apuestas.md) y el [plan 3](plan-3-carga-de-datos.md). Para la clase está el [guion de la demostración](demostracion.md), con capturas.
 
@@ -13,7 +15,7 @@
 | 1. Usuarios y gateway | Terminada |
 | 2. Apuestas | Terminada |
 | 3. Carga de datos | Terminada |
-| 4. Cierre | Hecho el guion, para los 10 minutos que tiene el dueño. Le piden un informe: está escrito en un documento suyo, fuera del repositorio. Falta que rellene la portada |
+| 4. Cierre | Terminada. Hecho el guion, para los 10 minutos que tiene el dueño. Le piden un informe: está escrito en un documento suyo, fuera del repositorio. Falta que rellene la portada |
 
 ## Qué conviene saber
 
@@ -25,7 +27,9 @@
 - **El corte** está en `x-corte` de `infra/docker-compose.yml`, y lo leen el núcleo y ms-apuestas.
 - **Si un servicio está apagado**, la primera petición espera 2 a 4 segundos y las siguientes no: se deja de preguntar durante 10.
 - **Las tablas de los tres microservicios se crean solas, pero no cambian solas:** si una tabla con datos necesita una columna nueva, hará falta Alembic.
-- **Copias del núcleo**, solo en la PC del dueño, en `var/backups/`: `nucleo-antes-sin-apuestas.dump` y `nucleo-antes-sin-descargas.dump`.
+- **Copias de las bases**, solo en la PC del dueño, en `var/backups/`: `nucleo-antes-sin-apuestas.dump`, `nucleo-antes-sin-descargas.dump`, y `usuarios-` y `apuestas-antes-borrar-pruebas.dump`.
+- **Solo existe la cuenta `admin`** desde el 17-12-2026: se borraron las de prueba con permiso del dueño. `infra/probar.sh` deja una cuenta `prueba…` desactivada y su apuesta cada vez; si ensucian «Usuarios», pide permiso antes de borrarlas.
+- **La rama por defecto del repositorio en GitHub es la entrega anterior** (`universidad/microservicios`). Para bajar esta: `git clone -b universidad/tres-microservicios …`.
 - **Desactivar una cuenta o cambiarle el rol** tarda hasta 30 segundos en notarse en una sesión abierta: es lo que el gateway recuerda cada cuenta. El menú del panel no cambia con el rol nuevo hasta volver a entrar.
 - **Entrar y Crear cuenta van centradas** y comparten el mismo ancho (`web/src/components/cuenta/Entrar.tsx`): si cambia una, cambia la otra.
 - **PostgreSQL 19**, no 18: la copia del programa principal sale de un servidor 19 y `pg_restore` 18 no la lee.
@@ -59,9 +63,12 @@ De las revisiones independientes de los planes 1, 2 y 3; los demás fallos que e
 ## La PC del dueño
 
 - Docker Desktop 4.103.0 **con el motor Docker VMM**: WSL está deshabilitado y no hace falta. Comprobado el 16-12-2026: descarga imágenes, abre puertos y sale a internet.
+- **Al reiniciar la PC, Docker Desktop no se abre solo.** Al abrirlo, los contenedores vuelven por sí mismos; `pruebas-db`, la base de las pruebas, no: `docker start pruebas-db`.
 - Está en `%LOCALAPPDATA%\Programs\DockerDesktop`. Si una terminal no encuentra `docker-credential-desktop`, falta en el PATH su carpeta `resources\bin`.
 - Su máquina virtual viene con 2 GB de memoria; está subida a 6 GB.
 
 ## Siguiente paso
 
-El dueño rellena la portada del informe (curso, docente, integrantes y fecha) y ensaya la demostración una vez. Si cambia el panel, hay que repetir las capturas de `docs/universidad/capturas/`.
+El dueño rellena la portada del informe (curso, docente, integrantes y fecha) y ensaya la demostración una vez.
+
+Si cambia el panel, hay que repetir las capturas de `docs/universidad/capturas/`, y también las del informe. Se hicieron con un navegador sin ventana (`playwright-core`, que ya está en `web/`) a 1280 × 860, con una cuenta `ana.demo` de banca 500 creada para eso, siguiendo los pasos del guion. Los programas que las tomaron están en `.superpowers/` de la PC del dueño (`capturas.sh`), que no se sube.

@@ -13,12 +13,12 @@ El programa **Popepo-Bet** (análisis de apuestas de fútbol, en Python) con tre
 | [`docs/universidad/estado.md`](docs/universidad/estado.md) | **Siempre, lo primero.** En qué etapa está, qué decidió el dueño y qué sigue |
 | [`docs/universidad/diseno.md`](docs/universidad/diseno.md) | **Siempre.** Servicios, rutas, tablas, reglas, JWT y orden de trabajo |
 | [`docs/universidad/demostracion.md`](docs/universidad/demostracion.md) | Si cambia algo que se ve en el panel: guion y capturas para la clase |
-| `docs/universidad/plan-*.md` | El plan de la etapa en marcha, tarea por tarea |
-| `servicios/<servicio>/README.md` | El contrato de cada servicio, cuando exista. Si no coincide con el código, gana el contrato |
+| `docs/universidad/plan-*.md` | Solo si quieres saber por qué algo se hizo así. Los tres están **terminados: no los ejecutes** |
+| `servicios/<servicio>/README.md` | El contrato de cada servicio: rutas, reglas, tablas y errores. Léelo antes de tocarlo |
 | [`docs/es/arquitectura.md`](docs/es/arquitectura.md), [`docs/es/modelos.md`](docs/es/modelos.md), [`docs/es/fuentes.md`](docs/es/fuentes.md) | Cómo funciona el núcleo, heredado del programa principal |
 | [`web/AGENTS.md`](web/AGENTS.md) | Antes de tocar el panel: Next.js 16 cambió cosas |
 
-**Ojo con lo heredado.** `README.es.md`, `docs/estado.md`, `docs/es/estado.md`, `docs/instalacion.md`, `docs/traspaso.md`, `CHANGELOG.md` y `scripts/` describen el programa principal. Sirven de contexto, pero sus instrucciones de instalación, servicios y publicación **no valen aquí**. En `docs/es/arquitectura.md` y `docs/es/fuentes.md`, lo que se dice de las descargas y del *worker* vale para ms-carga-datos, no para el núcleo: gana su README.
+**Ojo con lo heredado.** Todo lo que hay en `docs/` fuera de `docs/universidad/`, `README.es.md`, `CHANGELOG.md` y `scripts/` viene del programa principal. Sirve de contexto, pero sus instrucciones de instalación, servicios y publicación **no valen aquí**. Hablan además de cosas que en esta rama **ya no existen**: capturas, mesa de apostadores, notas de Claude, Telegram, MCP, FotMob, OddsPapi, `apuestas worker`, `apuestas ingest` y `apuestas picks`. En `docs/es/arquitectura.md` y `docs/es/fuentes.md`, lo que se dice de las descargas y del *worker* vale para ms-carga-datos, no para el núcleo: gana su README.
 
 ## Las otras ramas del repositorio
 
@@ -69,9 +69,14 @@ Todo desde la raíz, en Git Bash. En la PC del dueño, primero el PATH de Docker
 export PATH="$(cygpath -u "$LOCALAPPDATA")/Programs/DockerDesktop/resources/bin:$PATH"
 DC="docker compose -f infra/docker-compose.yml --env-file .env"
 $DC up -d --build --wait            # encender todo; con un nombre al final, solo ese servicio
+$DC ps                              # qué está encendido
 $DC logs --tail 50 gateway          # registros de un servicio
 infra/probar.sh                     # prueba completa con todo encendido
 ```
+
+Si dice `failed to connect to the docker API`, Docker Desktop está cerrado: al reiniciar la PC no se abre solo. Ábrelo y los contenedores vuelven por sí mismos.
+
+**Cambiaste código:** los contenedores llevan una copia, así que hay que reconstruir el servicio (`$DC up -d --build --wait ms-apuestas`). Para el panel es más cómodo el modo desarrollo: `$DC stop panel` y `cd web && npm run dev -- -p 8090`; al terminar, `$DC up -d --build --wait panel`. Tiene que ser el 8090: el gateway rechaza cualquier otra dirección, y el 3000 es del programa principal.
 
 Pruebas, con un entorno de Python 3.14 en `.venv` (`pip install -e ".[dev]"` y los `requirements.txt` de cada servicio):
 
@@ -84,7 +89,7 @@ Pruebas, con un entorno de Python 3.14 en `.venv` (`pip install -e ".[dev]"` y l
 | Núcleo | `.venv/Scripts/python -m pytest`, con `APUESTAS_DATABASE_URL` apuntando a un PostgreSQL de pruebas, **nunca al 5433** |
 | Panel | `cd web && npm test && npm run lint && npm run build` |
 
-Las de los tres microservicios y algunas del núcleo necesitan ese PostgreSQL de pruebas. Se crea una vez con `docker run -d --name pruebas-db -e POSTGRES_PASSWORD=pruebas -p 127.0.0.1:55432:5432 postgres:19`; la del núcleo es `postgresql+psycopg://postgres:pruebas@127.0.0.1:55432/nucleo_pruebas` (créala y pásale `alembic upgrade head`).
+Las de los tres microservicios y algunas del núcleo necesitan ese PostgreSQL de pruebas. Si ya existe, `docker start pruebas-db`. Si no, se crea una vez con `docker run -d --name pruebas-db -e POSTGRES_PASSWORD=pruebas -p 127.0.0.1:55432:5432 postgres:19`; la del núcleo es `postgresql+psycopg://postgres:pruebas@127.0.0.1:55432/nucleo_pruebas` (créala y pásale `alembic upgrade head`).
 
 ## Dónde está cada cosa
 

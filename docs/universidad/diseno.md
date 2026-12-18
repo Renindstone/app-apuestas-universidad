@@ -1,6 +1,6 @@
 # Diseño: Popepo-Bet con 3 microservicios
 
-**Estado:** aprobado el 16-12-2026 con un cambio del dueño: **con Eureka**.
+**Estado:** aprobado el 16-12-2026 con un cambio del dueño: **con Eureka**. **Construido entero el 17-12-2026.** El detalle de cada ruta está en el README de su servicio.
 
 Las decisiones marcadas con **(propuesta)** las tomó la IA; el dueño las vio y no las cambió. Las demás las dio él.
 
@@ -22,7 +22,7 @@ Proyecto del curso de microservicios. Parte del programa Popepo-Bet, que funcion
 ### Qué no incluye
 
 - Convertir todo el programa en microservicios: predicciones, partidos, sorpresas y análisis siguen en el núcleo.
-- **(propuesta)** Capturas, explicaciones y mesa de agentes de Claude, Telegram y MCP. Dependen de la suscripción de Claude y de la PC del dueño, y no funcionan dentro de un contenedor. El panel los oculta.
+- **(propuesta)** Capturas, explicaciones y mesa de agentes de Claude, Telegram y MCP. Dependen de la suscripción de Claude y de la PC del dueño, y no funcionan dentro de un contenedor. Se borraron de esta rama.
 - **(propuesta)** OddsPapi (Betano). Su cupo es de 250 peticiones al mes y lo usa el programa principal.
 - **(propuesta)** Kubernetes y colas de mensajes.
 - Dinero real: el sistema solo analiza y anota apuestas.
@@ -313,7 +313,7 @@ Cada etapa termina con algo que se puede enseñar.
 
 **Pruebas:** cada servicio tiene las suyas con pytest, además de una prueba que levanta todo y recorre registro, login, apuesta, permisos del ADMIN y caída de un servicio.
 
-## 12. Estructura prevista
+## 12. Estructura
 
 ```
 servicios/
